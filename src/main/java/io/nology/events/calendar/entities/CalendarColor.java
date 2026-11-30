@@ -6,7 +6,8 @@ public enum CalendarColor {
     PURPLE,
     BLUE,
     PINK,
-    GREEN;
+    GREEN,
+    ORANGE;
     
     
     @JsonCreator 

@@ -1,4 +1,10 @@
-export const CALENDAR_COLORS = ["purple", "blue", "pink", "green"] as const;
+export const CALENDAR_COLORS = [
+  "purple",
+  "blue",
+  "pink",
+  "green",
+  "orange",
+] as const;
 
 export type CalendarColorVariant = (typeof CALENDAR_COLORS)[number];
 
@@ -23,14 +29,19 @@ export const calendarVariantClasses: Record<
     iconColor: "bg-blue-100 text-blue-400",
   },
   green: {
-    selected: "bg-green-100 border-green-400",
-    dotColor: "bg-green-400",
-    iconColor: "bg-green-100 text-green-400",
+    selected: "bg-green-100 border-green-500",
+    dotColor: "bg-green-500",
+    iconColor: "bg-green-100 text-green-500",
   },
   pink: {
     selected: "bg-rose-100 border-rose-400",
     dotColor: "bg-rose-400",
     iconColor: "bg-rose-100 text-rose-400",
+  },
+  orange: {
+    selected: "bg-orange-100 border-orange-400",
+    dotColor: "bg-orange-400",
+    iconColor: "bg-orange-100 text-orange-400",
   },
 };
 
