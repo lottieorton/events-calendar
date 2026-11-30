@@ -2,9 +2,25 @@ import CalendarCard from "../CalendarCard/CalendarCard";
 import { useCalendars } from "../../hooks/calendar-hooks";
 import Alert from "../../../../ui/components/Alert/Alert";
 import Spinner from "../../../../ui/components/Spinner/Spinner";
+import IconButton from "../../../../ui/components/IconButton/IconButton";
+import { faPlus } from "@fortawesome/free-solid-svg-icons";
+import { useState } from "react";
+import Modal from "../../../../ui/components/Modal/Modal";
+import CreateCalendarForm from "../CreateCalendarForm/CreateCalendarForm";
+
+export type ModalState =
+  | null
+  | { type: "create"; calendar: null }
+  | { type: "update"; calendar: Event }
+  | { type: "delete"; calendar: Event };
 
 export default function CalendarList() {
   const { data: calendars = [], isLoading, isError } = useCalendars();
+
+  const [modal, setModal] = useState<ModalState>(null);
+
+  const onCreate = () => setModal({ type: "create", calendar: null });
+  const closeModal = () => setModal(null);
 
   if (isError) {
     return (
@@ -20,12 +36,29 @@ export default function CalendarList() {
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="font-main font-semibold text-sm 3xl:text-base">
-        My Calendars
-      </h2>
+      <div className="flex justify-between items-center">
+        <h2 className="font-main font-semibold text-sm 3xl:text-base">
+          My Calendars
+        </h2>
+        <IconButton
+          icon={faPlus}
+          label="Add calendar"
+          onClick={onCreate}
+          variant="secondary"
+        />
+      </div>
       {calendars.map((c) => {
         return <CalendarCard key={c.id} calendar={c} selected />;
       })}
+      <Modal
+        open={modal?.type === "create"}
+        title="Create Calendar"
+        onClose={closeModal}
+      >
+        {modal?.type === "create" && (
+          <CreateCalendarForm onSuccess={closeModal} onCancel={closeModal} />
+        )}
+      </Modal>
     </section>
   );
 }

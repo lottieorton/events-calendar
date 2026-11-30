@@ -1,12 +1,22 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { getAllCalendars } from "../api/calendar-api";
-import { type ReactNode } from "react";
+import {
+  createCalendar,
+  getAllCalendarColors,
+  getAllCalendars,
+} from "../api/calendar-api";
+import { act, type ReactNode } from "react";
 import { makeCalendar } from "../../../lib/utils/test-utils";
-import { useCalendars } from "./calendar-hooks";
+import {
+  useCalendarColors,
+  useCalendars,
+  useCreateCalendar,
+} from "./calendar-hooks";
 import { renderHook, waitFor } from "@testing-library/react";
 
 vi.mock("../api/calendar-api", () => ({
   getAllCalendars: vi.fn(),
+  createCalendar: vi.fn(),
+  getAllCalendarColors: vi.fn(),
 }));
 
 const createWrapper = () => {
@@ -23,51 +33,190 @@ const createWrapper = () => {
   );
 };
 
-describe("useCalendars", () => {
+describe("calendar-hooks", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
+
+  const mockCalendar = makeCalendar();
 
   const mockCalendars = [
     makeCalendar(),
     makeCalendar({ id: 2, name: "Family", color: "purple" }),
   ];
 
-  it("Should return calendars on successful getAllCalendars", async () => {
-    vi.mocked(getAllCalendars).mockResolvedValueOnce(mockCalendars);
+  const mockFormData = {
+    name: "Holidays",
+    color: "blue",
+  };
 
-    const { result } = renderHook(() => useCalendars(), {
-      wrapper: createWrapper(),
+  describe("useCalendars", () => {
+    it("Should return calendars on successful getAllCalendars", async () => {
+      vi.mocked(getAllCalendars).mockResolvedValueOnce(mockCalendars);
+
+      const { result } = renderHook(() => useCalendars(), {
+        wrapper: createWrapper(),
+      });
+
+      expect(result.current.isLoading).toBe(true);
+      expect(result.current.isSuccess).toBe(false);
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+        expect(getAllCalendars).toHaveBeenCalledOnce();
+        expect(result.current.data).toEqual(mockCalendars);
+        expect(result.current.isLoading).toBe(false);
+      });
     });
 
-    expect(result.current.isLoading).toBe(true);
-    expect(result.current.isSuccess).toBe(false);
-    await waitFor(() => {
-      expect(result.current.isSuccess).toBe(true);
-      expect(getAllCalendars).toHaveBeenCalledOnce();
-      expect(result.current.data).toEqual(mockCalendars);
-      expect(result.current.isLoading).toBe(false);
+    it("Should return isError when fetching calendars errors", async () => {
+      vi.mocked(getAllCalendars).mockRejectedValueOnce(
+        new Error("Oops something went wrong with fetching calendars"),
+      );
+
+      const { result } = renderHook(() => useCalendars(), {
+        wrapper: createWrapper(),
+      });
+
+      expect(result.current.isLoading).toBe(true);
+      await waitFor(() => {
+        expect(result.current.isError).toBe(true);
+        expect(result.current.isSuccess).toBe(false);
+        expect(result.current.error?.message).toBe(
+          "Oops something went wrong with fetching calendars",
+        );
+        expect(getAllCalendars).toHaveBeenCalledOnce();
+        expect(result.current.data).toBe(undefined);
+      });
     });
   });
 
-  it("Should return isError when fetching calendars errors", async () => {
-    vi.mocked(getAllCalendars).mockRejectedValueOnce(
-      new Error("Oops something went wrong with fetching calendars"),
-    );
+  describe("useCreateCalendar", () => {
+    it("Should return calendar on successful create", async () => {
+      vi.mocked(createCalendar).mockResolvedValueOnce(mockCalendar);
 
-    const { result } = renderHook(() => useCalendars(), {
-      wrapper: createWrapper(),
+      const { result } = renderHook(() => useCreateCalendar(), {
+        wrapper: createWrapper(),
+      });
+
+      expect(result.current.isPending).toBe(false);
+      expect(result.current.isSuccess).toBe(false);
+      act(() => {
+        result.current.mutate(mockFormData);
+      });
+
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+        expect(createCalendar).toHaveBeenCalledOnce();
+        expect(createCalendar).toHaveBeenCalledWith(mockFormData);
+        expect(result.current.data).toEqual(mockCalendar);
+        expect(result.current.isPending).toBe(false);
+      });
     });
 
-    expect(result.current.isLoading).toBe(true);
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-      expect(result.current.isSuccess).toBe(false);
-      expect(result.current.error?.message).toBe(
-        "Oops something went wrong with fetching calendars",
+    it("Should cause useCalendars to be refetched on successful create", async () => {
+      vi.mocked(getAllCalendars)
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([mockCalendar]);
+      vi.mocked(createCalendar).mockResolvedValueOnce(mockCalendar);
+      const wrapper = createWrapper();
+      const { result } = renderHook(
+        () => ({
+          query: useCalendars(),
+          mutation: useCreateCalendar(),
+        }),
+        { wrapper },
       );
+
+      await waitFor(() => {
+        expect(result.current.query.data).toEqual([]);
+      });
       expect(getAllCalendars).toHaveBeenCalledOnce();
-      expect(result.current.data).toBe(undefined);
+      act(() => {
+        result.current.mutation.mutate(mockFormData);
+      });
+
+      await waitFor(() => {
+        expect(result.current.mutation.isSuccess).toBe(true);
+        expect(createCalendar).toHaveBeenCalledOnce();
+        expect(getAllCalendars).toHaveBeenCalledTimes(2);
+        expect(result.current.query.data).toEqual([mockCalendar]);
+      });
+    });
+
+    it("Should return isError when creating calendar errors", async () => {
+      vi.mocked(getAllCalendars).mockResolvedValueOnce(mockCalendars);
+      vi.mocked(createCalendar).mockRejectedValueOnce(
+        new Error("Oops could not create calendar"),
+      );
+      const wrapper = createWrapper();
+
+      const { result } = renderHook(
+        () => ({
+          query: useCalendars(),
+          mutation: useCreateCalendar(),
+        }),
+        { wrapper },
+      );
+
+      await waitFor(() => {
+        expect(result.current.query.data).toEqual(mockCalendars);
+      });
+      expect(getAllCalendars).toHaveBeenCalledOnce();
+      act(() => {
+        result.current.mutation.mutate(mockFormData);
+      });
+
+      await waitFor(() => {
+        expect(result.current.mutation.isSuccess).toBe(false);
+        expect(result.current.mutation.isError).toBe(true);
+        expect(result.current.mutation.error?.message).toBe(
+          "Oops could not create calendar",
+        );
+        expect(createCalendar).toHaveBeenCalledOnce();
+        expect(getAllCalendars).toHaveBeenCalledOnce();
+      });
+    });
+  });
+
+  describe("useCalendarColors", () => {
+    const mockCalendarColors = ["PURPLE", "BLUE", "GREEN"];
+
+    it("Should return colors on successful getAllCalendarColors", async () => {
+      vi.mocked(getAllCalendarColors).mockResolvedValueOnce(mockCalendarColors);
+
+      const { result } = renderHook(() => useCalendarColors(), {
+        wrapper: createWrapper(),
+      });
+
+      expect(result.current.isLoading).toBe(true);
+      expect(result.current.isSuccess).toBe(false);
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+        expect(getAllCalendarColors).toHaveBeenCalledOnce();
+        expect(result.current.data).toEqual(mockCalendarColors);
+        expect(result.current.isLoading).toBe(false);
+      });
+    });
+
+    it("Should return isError when fetching calendars errors", async () => {
+      vi.mocked(getAllCalendarColors).mockRejectedValueOnce(
+        new Error("Oops something went wrong with fetching calendar colors"),
+      );
+
+      const { result } = renderHook(() => useCalendarColors(), {
+        wrapper: createWrapper(),
+      });
+
+      expect(result.current.isLoading).toBe(true);
+      await waitFor(() => {
+        expect(result.current.isError).toBe(true);
+        expect(result.current.isSuccess).toBe(false);
+        expect(result.current.error?.message).toBe(
+          "Oops something went wrong with fetching calendar colors",
+        );
+        expect(getAllCalendarColors).toHaveBeenCalledOnce();
+        expect(result.current.data).toBe(undefined);
+      });
     });
   });
 });
