@@ -1,11 +1,14 @@
 package io.nology.events.calendar;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
+import io.nology.events.calendar.dtos.CreateCalendarRequest;
 import io.nology.events.calendar.entities.Calendar;
+import io.nology.events.calendar.entities.CalendarColor;
 
 @Service 
 public class CalendarService {
@@ -22,5 +25,21 @@ public class CalendarService {
     public Optional<Calendar> findById(Long id) {
         return this.repo.findById(id);
     }
+
+    public Calendar create(CreateCalendarRequest data) {
+        Calendar createdCalendar = new Calendar();
+        createdCalendar.setName(data.name());
+        createdCalendar.setColor(data.color());
+
+        this.repo.saveAndFlush(createdCalendar);
+        return createdCalendar;
+    }
+
+    public List<CalendarColor> getAllCalendarColors() {
+        List<CalendarColor> colors = Arrays.stream(CalendarColor.values()).toList();
+        return colors;
+    }
+
+
     
 }

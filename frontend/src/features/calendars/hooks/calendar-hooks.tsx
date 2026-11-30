@@ -1,12 +1,36 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Calendar } from "../types";
-import { getAllCalendars } from "../api/calendar-api";
+import {
+  createCalendar,
+  getAllCalendarColors,
+  getAllCalendars,
+} from "../api/calendar-api";
+import type { CalendarFormValues } from "../components/CalendarForm/schema";
 
 export const CALENDAR_KEY = "calendars";
+export const CALENDAR_COLOR_KEY = "calendar-colors";
 
 export function useCalendars() {
   return useQuery<Calendar[]>({
     queryKey: [CALENDAR_KEY],
     queryFn: () => getAllCalendars(),
+  });
+}
+
+export function useCreateCalendar() {
+  const queryClient = useQueryClient();
+
+  return useMutation<Calendar, Error, CalendarFormValues>({
+    mutationFn: (formData) => createCalendar(formData),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [CALENDAR_KEY] });
+    },
+  });
+}
+
+export function useCalendarColors() {
+  return useQuery<string[]>({
+    queryKey: [CALENDAR_COLOR_KEY],
+    queryFn: () => getAllCalendarColors(),
   });
 }

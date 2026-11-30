@@ -22,3 +22,7 @@ export const toCalendar = (calResponse: CalendarResponse): Calendar => {
     color: parseCalendarColorVariant(calResponse.color),
   };
 };
+
+export const capitalize = (color: string) => {
+  return color.substring(0, 1).toUpperCase() + color.substring(1).toLowerCase();
+};
