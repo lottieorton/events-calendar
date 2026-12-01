@@ -7,12 +7,14 @@ import { faPlus } from "@fortawesome/free-solid-svg-icons";
 import { useState } from "react";
 import Modal from "../../../../ui/components/Modal/Modal";
 import CreateCalendarForm from "../CreateCalendarForm/CreateCalendarForm";
+import type { Calendar } from "../../types";
+import UpdateCalendarForm from "../UpdateCalendarForm/UpdateCalendarForm";
 
 export type ModalState =
   | null
   | { type: "create"; calendar: null }
-  | { type: "update"; calendar: Event }
-  | { type: "delete"; calendar: Event };
+  | { type: "update"; calendar: Calendar }
+  | { type: "delete"; calendar: Calendar };
 
 export default function CalendarList() {
   const { data: calendars = [], isLoading, isError } = useCalendars();
@@ -20,6 +22,8 @@ export default function CalendarList() {
   const [modal, setModal] = useState<ModalState>(null);
 
   const onCreate = () => setModal({ type: "create", calendar: null });
+  const onUpdate = (calendar: Calendar) =>
+    setModal({ type: "update", calendar: calendar });
   const closeModal = () => setModal(null);
 
   if (isError) {
@@ -48,7 +52,9 @@ export default function CalendarList() {
         />
       </div>
       {calendars.map((c) => {
-        return <CalendarCard key={c.id} calendar={c} selected />;
+        return (
+          <CalendarCard key={c.id} calendar={c} selected onUpdate={onUpdate} />
+        );
       })}
       <Modal
         open={modal?.type === "create"}
@@ -57,6 +63,19 @@ export default function CalendarList() {
       >
         {modal?.type === "create" && (
           <CreateCalendarForm onSuccess={closeModal} onCancel={closeModal} />
+        )}
+      </Modal>
+      <Modal
+        open={modal?.type === "update"}
+        title="Update Calendar"
+        onClose={closeModal}
+      >
+        {modal?.calendar && (
+          <UpdateCalendarForm
+            onSuccess={closeModal}
+            onCancel={closeModal}
+            calendar={modal.calendar}
+          />
         )}
       </Modal>
     </section>

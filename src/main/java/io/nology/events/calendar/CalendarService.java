@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 import io.nology.events.calendar.dtos.CreateCalendarRequest;
+import io.nology.events.calendar.dtos.UpdateCalendarRequest;
 import io.nology.events.calendar.entities.Calendar;
 import io.nology.events.calendar.entities.CalendarColor;
 
@@ -35,10 +36,31 @@ public class CalendarService {
         return createdCalendar;
     }
 
+    public Optional<Calendar> updateById(Long id, UpdateCalendarRequest data) {
+        Optional<Calendar> result = this.findById(id);
+        
+        if(result.isEmpty()) {
+            return result;
+        }
+
+        Calendar foundCalendar = result.get();
+
+        if(data.name() != null) {
+            foundCalendar.setName(data.name());
+        }
+        if(data.color() != null) {
+            foundCalendar.setColor(data.color());
+        }
+
+        this.repo.saveAndFlush(foundCalendar);
+        return Optional.of(foundCalendar);
+    }
+
     public List<CalendarColor> getAllCalendarColors() {
         List<CalendarColor> colors = Arrays.stream(CalendarColor.values()).toList();
         return colors;
     }
+
 
 
     

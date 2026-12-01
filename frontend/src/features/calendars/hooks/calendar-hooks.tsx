@@ -4,6 +4,7 @@ import {
   createCalendar,
   getAllCalendarColors,
   getAllCalendars,
+  updateCalendar,
 } from "../api/calendar-api";
 import type { CalendarFormValues } from "../components/CalendarForm/schema";
 
@@ -22,6 +23,22 @@ export function useCreateCalendar() {
 
   return useMutation<Calendar, Error, CalendarFormValues>({
     mutationFn: (formData) => createCalendar(formData),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [CALENDAR_KEY] });
+    },
+  });
+}
+
+interface UpdateCalendarPayload {
+  id: number;
+  formData: CalendarFormValues;
+}
+
+export function useUpdateCalendar() {
+  const queryClient = useQueryClient();
+
+  return useMutation<Calendar, Error, UpdateCalendarPayload>({
+    mutationFn: ({ id, formData }) => updateCalendar(id, formData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [CALENDAR_KEY] });
     },

@@ -7,6 +7,7 @@ import {
   createCalendar,
   getAllCalendarColors,
   getAllCalendars,
+  updateCalendar,
 } from "./calendar-api";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -119,6 +120,52 @@ describe("calendar-api", () => {
 
       await expect(createCalendar(mockFormData)).rejects.toThrow(
         "Oops could not create calendar",
+      );
+    });
+  });
+
+  describe("updateCalendar", () => {
+    it("Should return a calendar on successful update", async () => {
+      const mockCalendarResponse = makeCalendarResponse({
+        name: "New calendar",
+        color: "BLUE",
+      });
+
+      vi.spyOn(window, "fetch").mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => mockCalendarResponse,
+      } as Response);
+
+      const result = await updateCalendar(1, mockFormData);
+
+      expect(fetch).toHaveBeenCalledWith(`${API_URL}/calendars/1`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(mockFormData),
+      });
+      expect(result).toEqual(mockCalendar);
+    });
+
+    it("Should throw an ApiError when !response.ok", async () => {
+      vi.spyOn(window, "fetch").mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: async () => mockErrorResponse,
+      } as Response);
+
+      await expect(updateCalendar(1, mockFormData)).rejects.toThrow(
+        new ApiError("Something went wrong with the fetch", 400),
+      );
+    });
+
+    it("Should throw an error when fetch throws an error", async () => {
+      vi.spyOn(window, "fetch").mockRejectedValueOnce(
+        new Error("Oops could not update calendar"),
+      );
+
+      await expect(updateCalendar(1, mockFormData)).rejects.toThrow(
+        "Oops could not update calendar",
       );
     });
   });
