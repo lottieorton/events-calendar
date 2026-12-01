@@ -18,7 +18,7 @@ public enum CalendarColor {
         try {
             return CalendarColor.valueOf(value.toUpperCase());
         } catch (IllegalArgumentException e) {
-            return null;
+            throw new IllegalArgumentException("Unknown calendar color type: " + value);
         }
     } 
 }

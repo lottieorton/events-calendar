@@ -34,6 +34,26 @@ export const createCalendar = async (
   return toCalendar(data);
 };
 
+export const updateCalendar = async (
+  id: number,
+  formData: CalendarFormValues,
+): Promise<Calendar> => {
+  const response = await fetch(`${API_URL}/calendars/${id}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(formData),
+  });
+
+  if (!response.ok) {
+    throw await toApiError(response, "Failed to update calendar");
+  }
+  const data: CalendarResponse = await response.json();
+
+  return toCalendar(data);
+};
+
 export const getAllCalendarColors = async (): Promise<string[]> => {
   const response = await fetch(`${API_URL}/calendars/colors`);
 

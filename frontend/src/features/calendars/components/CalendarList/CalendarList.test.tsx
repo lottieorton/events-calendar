@@ -1,12 +1,14 @@
-import { useCalendars } from "../../hooks/calendar-hooks";
+import { useCalendars, useUpdateCalendar } from "../../hooks/calendar-hooks";
 import CalendarList from "./CalendarList";
 import { render, screen } from "@testing-library/react";
 import { makeCalendar } from "../../../../lib/utils/test-utils";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import type { Calendar } from "../../types";
 
 vi.mock("../../hooks/calendar-hooks", () => ({
   useCalendars: vi.fn(),
+  useUpdateCalendar: vi.fn(),
 }));
 
 vi.mock("../../../../ui/components/Modal/Modal", () => {
@@ -64,11 +66,66 @@ vi.mock("../CreateCalendarForm/CreateCalendarForm", () => {
   };
 });
 
+vi.mock("../CalendarCard/CalendarCard", () => {
+  return {
+    default: ({
+      calendar,
+      selected,
+      onUpdate,
+    }: {
+      calendar: Calendar;
+      selected: boolean;
+      onUpdate: (calendar: Calendar) => void;
+    }) => {
+      return (
+        <div aria-label={calendar.name}>
+          <div>{selected && "Selected"}</div>
+          <button
+            data-testid={`mockEditBtn-${calendar.id}`}
+            onClick={() => onUpdate(calendar)}
+          >
+            Edit
+          </button>
+        </div>
+      );
+    },
+  };
+});
+
+vi.mock("../UpdateCalendarForm/UpdateCalendarForm", () => {
+  return {
+    default: ({
+      onSuccess,
+      onCancel,
+      calendar,
+    }: {
+      onSuccess: () => void;
+      onCancel: () => void;
+      calendar: Calendar;
+    }) => (
+      <div>
+        <form data-testid="update-calendar-form">
+          <label htmlFor="update-calendar-form">Name:</label>
+          <input id="update-calendar-form" />
+          <p aria-label="calendar-name">{calendar.name}</p>
+        </form>
+        <button data-testid="mockUpdateCalendarFormSuccess" onClick={onSuccess}>
+          Success
+        </button>
+        <button data-testid="mockUpdateCalendarFormCancel" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    ),
+  };
+});
+
 describe("CalendarList", () => {
   const mockCalendars = [
     makeCalendar(),
     makeCalendar({ id: 2, name: "Family", color: "purple" }),
   ];
+  const mockUpdateCalendar = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -78,6 +135,12 @@ describe("CalendarList", () => {
       isLoading: false,
       isError: false,
     } as ReturnType<typeof useCalendars>);
+
+    vi.mocked(useUpdateCalendar).mockReturnValue({
+      mutate: mockUpdateCalendar,
+      isPending: false,
+      isError: false,
+    } as any);
   });
 
   it("Should call useCalendars on render", () => {
@@ -100,8 +163,8 @@ describe("CalendarList", () => {
     render(<CalendarList />);
     const header = screen.getByRole("heading", { level: 2 });
     expect(header).toHaveTextContent("My Calendars");
-    expect(screen.getByText("Personal")).toBeInTheDocument();
-    expect(screen.getByText("Family")).toBeInTheDocument();
+    expect(screen.getByLabelText("Personal")).toBeInTheDocument();
+    expect(screen.getByLabelText("Family")).toBeInTheDocument();
   });
 
   it("Should render alert if useCalendars fetch errors", () => {
@@ -146,7 +209,7 @@ describe("CalendarList", () => {
     expect(createCalendarForm).toBeInTheDocument();
   });
 
-  it("Should close the modal when called from modal", async () => {
+  it("Should close the modal when called from create modal", async () => {
     const user = userEvent.setup();
     render(<CalendarList />);
 
@@ -159,7 +222,7 @@ describe("CalendarList", () => {
     expect(modal).not.toBeInTheDocument();
   });
 
-  it("Should close the modal when onSuccess called from Create Calendar Form", async () => {
+  it("Should close the create modal when onSuccess called from Create Calendar Form", async () => {
     const user = userEvent.setup();
     render(<CalendarList />);
 
@@ -174,7 +237,7 @@ describe("CalendarList", () => {
     expect(modal).not.toBeInTheDocument();
   });
 
-  it("Should close the modal when onCancel called from Create Calendar Form", async () => {
+  it("Should close the create modal when onCancel called from Create Calendar Form", async () => {
     const user = userEvent.setup();
     render(<CalendarList />);
 
@@ -189,7 +252,7 @@ describe("CalendarList", () => {
     expect(modal).not.toBeInTheDocument();
   });
 
-  it("Should clear the modal form values when modal reopened", async () => {
+  it("Should clear the create modal form values when modal reopened", async () => {
     const user = userEvent.setup();
     render(<CalendarList />);
 
@@ -214,5 +277,99 @@ describe("CalendarList", () => {
       name: "Name:",
     });
     expect(reopenedCreateCalendarForm).toHaveValue("");
+  });
+
+  it("Should open the update Modal when clicked from a calendar card", async () => {
+    const user = userEvent.setup();
+    render(<CalendarList />);
+
+    const openUpdateModalBtn = screen.getByTestId("mockEditBtn-1");
+    await user.click(openUpdateModalBtn);
+
+    const modal = screen.getByTestId("mockModal");
+    const updateCalendarForm = screen.getByRole("textbox", {
+      name: "Name:",
+    });
+    const calendarName = screen.getByLabelText("calendar-name");
+
+    expect(modal).toBeInTheDocument();
+    expect(modal).toHaveTextContent("Update Calendar");
+    expect(updateCalendarForm).toBeInTheDocument();
+    expect(calendarName).toHaveTextContent("Personal");
+  });
+
+  it("Should close the modal when called from update modal", async () => {
+    const user = userEvent.setup();
+    render(<CalendarList />);
+
+    const openUpdateModalBtn = screen.getByTestId("mockEditBtn-1");
+    await user.click(openUpdateModalBtn);
+
+    const modal = screen.getByTestId("mockModal");
+    expect(modal).toHaveTextContent("Update Calendar");
+    await user.click(modal);
+
+    expect(modal).not.toBeInTheDocument();
+  });
+
+  it("Should close the update modal when onSuccess called from Update Calendar Form", async () => {
+    const user = userEvent.setup();
+    render(<CalendarList />);
+
+    const openUpdateModalBtn = screen.getByTestId("mockEditBtn-1");
+    await user.click(openUpdateModalBtn);
+
+    const modal = screen.getByTestId("mockModal");
+    expect(modal).toHaveTextContent("Update Calendar");
+
+    const onSuccessBtn = screen.getByRole("button", { name: "Success" });
+    await user.click(onSuccessBtn);
+
+    expect(modal).not.toBeInTheDocument();
+  });
+
+  it("Should close the update modal when onCancel called from Update Calendar Form", async () => {
+    const user = userEvent.setup();
+    render(<CalendarList />);
+
+    const openUpdateModalBtn = screen.getByTestId("mockEditBtn-1");
+    await user.click(openUpdateModalBtn);
+
+    const modal = screen.getByTestId("mockModal");
+    expect(modal).toHaveTextContent("Update Calendar");
+
+    const onCancelBtn = screen.getByRole("button", { name: "Cancel" });
+    await user.click(onCancelBtn);
+
+    expect(modal).not.toBeInTheDocument();
+  });
+
+  it("Should clear the update modal form values when modal reopened", async () => {
+    const user = userEvent.setup();
+    render(<CalendarList />);
+
+    const openUpdateModalBtn = screen.getByTestId("mockEditBtn-1");
+    await user.click(openUpdateModalBtn);
+
+    const modal = screen.getByTestId("mockModal");
+    expect(modal).toHaveTextContent("Update Calendar");
+    const updateCalendarForm = screen.getByRole("textbox", {
+      name: "Name:",
+    });
+
+    expect(updateCalendarForm).toHaveValue("");
+    await user.type(updateCalendarForm, "Updated name");
+    expect(updateCalendarForm).toHaveValue("Updated name");
+
+    await user.click(modal);
+    expect(modal).not.toBeInTheDocument();
+    await user.click(openUpdateModalBtn);
+
+    const reopenedModal = screen.getByTestId("mockModal");
+    expect(reopenedModal).toBeInTheDocument();
+    const reopenedUpdateCalendarForm = screen.getByRole("textbox", {
+      name: "Name:",
+    });
+    expect(reopenedUpdateCalendarForm).toHaveValue("");
   });
 });

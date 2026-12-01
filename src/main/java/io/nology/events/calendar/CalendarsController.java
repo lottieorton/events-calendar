@@ -5,8 +5,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import io.nology.events.calendar.dtos.CalendarResponse;
 import io.nology.events.calendar.dtos.CreateCalendarRequest;
+import io.nology.events.calendar.dtos.UpdateCalendarRequest;
 import io.nology.events.calendar.entities.Calendar;
 import io.nology.events.calendar.entities.CalendarColor;
+import io.nology.events.common.exceptions.NotFoundException;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
@@ -15,6 +17,8 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
@@ -40,6 +44,13 @@ public class CalendarsController {
         Calendar result = this.calendarService.create(data);
         return new ResponseEntity<CalendarResponse>(CalendarResponse.of(result), HttpStatus.CREATED);
     }
+
+    @PatchMapping ("/{id}")
+    public ResponseEntity<CalendarResponse> updateCalendarById (@PathVariable Long id, @Valid @RequestBody UpdateCalendarRequest data) {
+        Calendar result = this.calendarService.updateById(id, data).orElseThrow(() -> new NotFoundException("Could not find calendar with id " + id));
+        return ResponseEntity.ok(CalendarResponse.of(result));
+    }
+    
 
     @GetMapping("/colors")
     public ResponseEntity<List<CalendarColor>> getAllCalendarColors() {

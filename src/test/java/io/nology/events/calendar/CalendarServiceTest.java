@@ -3,10 +3,12 @@ package io.nology.events.calendar;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import io.nology.events.calendar.dtos.CreateCalendarRequest;
+import io.nology.events.calendar.dtos.UpdateCalendarRequest;
 import io.nology.events.calendar.entities.Calendar;
 import io.nology.events.calendar.entities.CalendarColor;
 
@@ -63,6 +66,69 @@ public class CalendarServiceTest {
         assertEquals(CalendarColor.BLUE, capturedCalendar.getColor());
     }
 
+    @Test 
+    public void updateById_WhenCalendarExists_Saves() {
+        UpdateCalendarRequest data = new UpdateCalendarRequest("Updated calendar", CalendarColor.BLUE);
+        Calendar calendar = new Calendar();
+
+        when(this.repo.findById(1L)).thenReturn(Optional.of(calendar));
+        
+        this.calendarService.updateById(1L, data);
+
+        verify(this.repo).saveAndFlush(calendar);
+    }
+
+    @Test 
+    public void updateById_WhenCalendarExistsUpdatesValues_Saves() {
+      UpdateCalendarRequest data = new UpdateCalendarRequest("Updated calendar", CalendarColor.PURPLE);
+        Calendar calendar = new Calendar();
+        calendar.setName("Old name");
+        calendar.setColor(CalendarColor.BLUE);
+        
+        when(this.repo.findById(1L)).thenReturn(Optional.of(calendar));
+        
+        this.calendarService.updateById(1L, data);
+
+        ArgumentCaptor<Calendar> calendarCaptor = ArgumentCaptor.forClass(Calendar.class);
+        verify(this.repo).saveAndFlush(calendarCaptor.capture());
+
+        Calendar capturedCalendar = calendarCaptor.getValue();
+        
+        assertEquals("Updated calendar", capturedCalendar.getName());
+        assertEquals(CalendarColor.PURPLE, capturedCalendar.getColor());
+    }
+
+    @Test 
+    public void updateById_WithNullFields_DoesNotUpdateField() {
+      UpdateCalendarRequest data = new UpdateCalendarRequest(null, null);
+        Calendar calendar = new Calendar();
+        calendar.setName("Old name");
+        calendar.setColor(CalendarColor.BLUE);
+        
+        when(this.repo.findById(1L)).thenReturn(Optional.of(calendar));
+        
+        this.calendarService.updateById(1L, data);
+
+        ArgumentCaptor<Calendar> calendarCaptor = ArgumentCaptor.forClass(Calendar.class);
+        verify(this.repo).saveAndFlush(calendarCaptor.capture());
+
+        Calendar capturedCalendar = calendarCaptor.getValue();
+        
+        assertEquals("Old name", capturedCalendar.getName());
+        assertEquals(CalendarColor.BLUE, capturedCalendar.getColor());
+    }
+
+    @Test 
+    public void updateById_WhenCalendarDoesNotExist_DoesNotSave() {
+        UpdateCalendarRequest data = new UpdateCalendarRequest("Updated calendar", CalendarColor.PURPLE);
+        
+        when(this.repo.findById(1L)).thenReturn(Optional.empty());
+        
+        this.calendarService.updateById(1L, data);
+
+        verify(this.repo, never()).saveAndFlush(any(Calendar.class));
+    }
+
     @Test
     public void getAllCalendarColors_ReturnsListOfCalendarColors() {
         List<CalendarColor> result = this.calendarService.getAllCalendarColors();
@@ -71,4 +137,5 @@ public class CalendarServiceTest {
         assertEquals(CalendarColor.values().length, result.size());
         assertEquals(CalendarColor.PURPLE, result.get(0));
     }
+
 }

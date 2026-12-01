@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { makeCalendar } from "../../../../lib/utils/test-utils";
 import CalendarCard from "./CalendarCard";
+import { fn } from "storybook/test";
 
 const meta = {
   title: "Calendars/CalendarCard",
@@ -9,6 +10,7 @@ const meta = {
   args: {
     calendar: makeCalendar(),
     selected: true,
+    onUpdate: fn(),
   },
 } satisfies Meta<typeof CalendarCard>;
 
@@ -24,31 +26,41 @@ export const Unselected: Story = {
 export const Variants: Story = {
   render: () => (
     <div className="flex flex-col w-100 gap-1 max-w-full">
-      <CalendarCard calendar={makeCalendar()} selected />
-      <CalendarCard calendar={makeCalendar()} selected={false} />
+      <CalendarCard calendar={makeCalendar()} selected onUpdate={fn()} />
+      <CalendarCard
+        calendar={makeCalendar()}
+        selected={false}
+        onUpdate={fn()}
+      />
       <CalendarCard
         calendar={makeCalendar({ name: "Work", color: "purple" })}
         selected
+        onUpdate={fn()}
       />
       <CalendarCard
         calendar={makeCalendar({ name: "Work", color: "purple" })}
         selected={false}
+        onUpdate={fn()}
       />
       <CalendarCard
         calendar={makeCalendar({ name: "Family", color: "green" })}
         selected
+        onUpdate={fn()}
       />
       <CalendarCard
         calendar={makeCalendar({ name: "Family", color: "green" })}
         selected={false}
+        onUpdate={fn()}
       />
       <CalendarCard
         calendar={makeCalendar({ name: "Household", color: "pink" })}
         selected
+        onUpdate={fn()}
       />
       <CalendarCard
         calendar={makeCalendar({ name: "Household", color: "pink" })}
         selected={false}
+        onUpdate={fn()}
       />
     </div>
   ),
