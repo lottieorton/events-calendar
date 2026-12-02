@@ -72,10 +72,12 @@ vi.mock("../CalendarCard/CalendarCard", () => {
       calendar,
       selected,
       onUpdate,
+      onDelete,
     }: {
       calendar: Calendar;
       selected: boolean;
       onUpdate: (calendar: Calendar) => void;
+      onDelete: (calendar: Calendar) => void;
     }) => {
       return (
         <div aria-label={calendar.name}>
@@ -83,6 +85,12 @@ vi.mock("../CalendarCard/CalendarCard", () => {
           <button
             data-testid={`mockEditBtn-${calendar.id}`}
             onClick={() => onUpdate(calendar)}
+          >
+            Edit
+          </button>
+          <button
+            data-testid={`mockDeleteBtn-${calendar.id}`}
+            onClick={() => onDelete(calendar)}
           >
             Edit
           </button>
@@ -113,6 +121,30 @@ vi.mock("../UpdateCalendarForm/UpdateCalendarForm", () => {
           Success
         </button>
         <button data-testid="mockUpdateCalendarFormCancel" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    ),
+  };
+});
+
+vi.mock("../DeleteCalendarCheck/DeleteCalendarCheck", () => {
+  return {
+    default: ({
+      onSuccess,
+      onCancel,
+      calendar,
+    }: {
+      onSuccess: () => void;
+      onCancel: () => void;
+      calendar: Calendar;
+    }) => (
+      <div>
+        <p aria-label="delete-calendar-name">{calendar.name}</p>
+        <button data-testid="mockDeleteCalendarFormSuccess" onClick={onSuccess}>
+          Success
+        </button>
+        <button data-testid="mockDeleteCalendarFormCancel" onClick={onCancel}>
           Cancel
         </button>
       </div>
@@ -371,5 +403,67 @@ describe("CalendarList", () => {
       name: "Name:",
     });
     expect(reopenedUpdateCalendarForm).toHaveValue("");
+  });
+
+  it("Should open the delete Modal when clicked from a calendar card", async () => {
+    const user = userEvent.setup();
+    render(<CalendarList />);
+
+    const openDeleteModalBtn = screen.getByTestId("mockDeleteBtn-1");
+    await user.click(openDeleteModalBtn);
+
+    const modal = screen.getByTestId("mockModal");
+    const deleteCalendarCheck = screen.getByLabelText("delete-calendar-name");
+
+    expect(modal).toBeInTheDocument();
+    expect(modal).toHaveTextContent("Delete Calendar");
+    expect(deleteCalendarCheck).toBeInTheDocument();
+    expect(deleteCalendarCheck).toHaveTextContent("Personal");
+  });
+
+  it("Should close the modal when called from delete modal", async () => {
+    const user = userEvent.setup();
+    render(<CalendarList />);
+
+    const openDeleteModalBtn = screen.getByTestId("mockDeleteBtn-1");
+    await user.click(openDeleteModalBtn);
+
+    const modal = screen.getByTestId("mockModal");
+    expect(modal).toHaveTextContent("Delete Calendar");
+    await user.click(modal);
+
+    expect(modal).not.toBeInTheDocument();
+  });
+
+  it("Should close the update modal when onSuccess called from DeleteCheck", async () => {
+    const user = userEvent.setup();
+    render(<CalendarList />);
+
+    const openDeleteModalBtn = screen.getByTestId("mockDeleteBtn-1");
+    await user.click(openDeleteModalBtn);
+
+    const modal = screen.getByTestId("mockModal");
+    expect(modal).toHaveTextContent("Delete Calendar");
+
+    const onSuccessBtn = screen.getByRole("button", { name: "Success" });
+    await user.click(onSuccessBtn);
+
+    expect(modal).not.toBeInTheDocument();
+  });
+
+  it("Should close the update modal when onCancel called from DeleteCheck", async () => {
+    const user = userEvent.setup();
+    render(<CalendarList />);
+
+    const openDeleteModalBtn = screen.getByTestId("mockDeleteBtn-1");
+    await user.click(openDeleteModalBtn);
+
+    const modal = screen.getByTestId("mockModal");
+    expect(modal).toHaveTextContent("Delete Calendar");
+
+    const onCancelBtn = screen.getByRole("button", { name: "Cancel" });
+    await user.click(onCancelBtn);
+
+    expect(modal).not.toBeInTheDocument();
   });
 });

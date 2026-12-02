@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Calendar } from "../types";
 import {
   createCalendar,
+  deleteCalendar,
   getAllCalendarColors,
   getAllCalendars,
   updateCalendar,
@@ -39,6 +40,17 @@ export function useUpdateCalendar() {
 
   return useMutation<Calendar, Error, UpdateCalendarPayload>({
     mutationFn: ({ id, formData }) => updateCalendar(id, formData),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [CALENDAR_KEY] });
+    },
+  });
+}
+
+export function useDeleteCalendar() {
+  const queryClient = useQueryClient();
+
+  return useMutation<boolean, Error, number>({
+    mutationFn: (id) => deleteCalendar(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [CALENDAR_KEY] });
     },

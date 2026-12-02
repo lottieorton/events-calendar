@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createCalendar,
+  deleteCalendar,
   getAllCalendarColors,
   getAllCalendars,
   updateCalendar,
@@ -11,6 +12,7 @@ import {
   useCalendarColors,
   useCalendars,
   useCreateCalendar,
+  useDeleteCalendar,
   useUpdateCalendar,
 } from "./calendar-hooks";
 import { renderHook, waitFor } from "@testing-library/react";
@@ -19,6 +21,7 @@ vi.mock("../api/calendar-api", () => ({
   getAllCalendars: vi.fn(),
   createCalendar: vi.fn(),
   updateCalendar: vi.fn(),
+  deleteCalendar: vi.fn(),
   getAllCalendarColors: vi.fn(),
 }));
 
@@ -269,6 +272,94 @@ describe("calendar-hooks", () => {
           "Oops could not update calendar",
         );
         expect(updateCalendar).toHaveBeenCalledOnce();
+        expect(getAllCalendars).toHaveBeenCalledOnce();
+      });
+    });
+  });
+
+  describe("useDeleteCalendar", () => {
+    it("Should return calendar on successful delete", async () => {
+      vi.mocked(deleteCalendar).mockResolvedValueOnce(true);
+
+      const { result } = renderHook(() => useDeleteCalendar(), {
+        wrapper: createWrapper(),
+      });
+
+      expect(result.current.isPending).toBe(false);
+      expect(result.current.isSuccess).toBe(false);
+      act(() => {
+        result.current.mutate(1);
+      });
+
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+        expect(deleteCalendar).toHaveBeenCalledOnce();
+        expect(deleteCalendar).toHaveBeenCalledWith(1);
+        expect(result.current.data).toBe(true);
+        expect(result.current.isPending).toBe(false);
+      });
+    });
+
+    it("Should cause useCalendars to be refetched on successful delete", async () => {
+      vi.mocked(getAllCalendars)
+        .mockResolvedValueOnce([mockCalendar])
+        .mockResolvedValueOnce([]);
+      vi.mocked(deleteCalendar).mockResolvedValueOnce(true);
+      const wrapper = createWrapper();
+      const { result } = renderHook(
+        () => ({
+          query: useCalendars(),
+          mutation: useDeleteCalendar(),
+        }),
+        { wrapper },
+      );
+
+      await waitFor(() => {
+        expect(result.current.query.data).toEqual([mockCalendar]);
+      });
+      expect(getAllCalendars).toHaveBeenCalledOnce();
+      act(() => {
+        result.current.mutation.mutate(1);
+      });
+
+      await waitFor(() => {
+        expect(result.current.mutation.isSuccess).toBe(true);
+        expect(deleteCalendar).toHaveBeenCalledOnce();
+        expect(getAllCalendars).toHaveBeenCalledTimes(2);
+        expect(result.current.query.data).toEqual([]);
+      });
+    });
+
+    it("Should return isError when deleting calendar errors", async () => {
+      vi.mocked(getAllCalendars).mockResolvedValueOnce(mockCalendars);
+      vi.mocked(deleteCalendar).mockRejectedValueOnce(
+        new Error("Oops could not delete calendar"),
+      );
+      const wrapper = createWrapper();
+
+      const { result } = renderHook(
+        () => ({
+          query: useCalendars(),
+          mutation: useDeleteCalendar(),
+        }),
+        { wrapper },
+      );
+
+      await waitFor(() => {
+        expect(result.current.query.data).toEqual(mockCalendars);
+      });
+      expect(getAllCalendars).toHaveBeenCalledOnce();
+      act(() => {
+        result.current.mutation.mutate(1);
+      });
+
+      await waitFor(() => {
+        expect(result.current.mutation.isSuccess).toBe(false);
+        expect(result.current.mutation.isError).toBe(true);
+        expect(result.current.mutation.error?.message).toBe(
+          "Oops could not delete calendar",
+        );
+        expect(deleteCalendar).toHaveBeenCalledOnce();
         expect(getAllCalendars).toHaveBeenCalledOnce();
       });
     });

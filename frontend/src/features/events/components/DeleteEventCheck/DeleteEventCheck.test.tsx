@@ -24,7 +24,7 @@ describe("DeleteEventCheck", () => {
     } as any);
   });
 
-  it("Should render the event name", () => {
+  it("Should pass down the event name", () => {
     render(
       <DeleteEventCheck
         event={mockEvent}
@@ -36,7 +36,7 @@ describe("DeleteEventCheck", () => {
     expect(screen.getByText("Incorrect event")).toBeInTheDocument();
   });
 
-  it("Should call deleteEvent when the Delete button is clicked", async () => {
+  it("Should call deleteEvent when the onDelete called from DeleteCheck", async () => {
     const user = userEvent.setup();
 
     render(
@@ -77,7 +77,7 @@ describe("DeleteEventCheck", () => {
     expect(mockOnSuccess).toHaveBeenCalledOnce();
   });
 
-  it("Should call onCancel when the Cancel button is clicked", async () => {
+  it("Should call onCancel when called from DeleteCheck", async () => {
     const user = userEvent.setup();
     render(
       <DeleteEventCheck
@@ -93,7 +93,7 @@ describe("DeleteEventCheck", () => {
     expect(mockOnCancel).toHaveBeenCalledOnce();
   });
 
-  it("Should render alert when there is a delete error", () => {
+  it("Should pass alert message when there is a delete error", () => {
     vi.mocked(useDeleteEvent).mockReturnValue({
       mutate: mockDeleteEvent,
       isPending: false,
@@ -108,8 +108,6 @@ describe("DeleteEventCheck", () => {
       />,
     );
 
-    expect(screen.getByText("Error:")).toBeInTheDocument();
-    expect(screen.getByText("Error deleting event")).toBeInTheDocument();
     expect(
       screen.getByText(
         "Something went wrong. Please try again or refresh the page.",
@@ -117,7 +115,7 @@ describe("DeleteEventCheck", () => {
     ).toBeInTheDocument();
   });
 
-  it("Should disable Delete button while delete is pending", () => {
+  it("Should pass isPending to DeleteCheck while delete is pending", () => {
     vi.mocked(useDeleteEvent).mockReturnValue({
       mutate: mockDeleteEvent,
       isPending: true,
@@ -135,5 +133,25 @@ describe("DeleteEventCheck", () => {
     const deleteBtn = screen.getByRole("button", { name: "Delete" });
 
     expect(deleteBtn).toHaveAttribute("disabled");
+  });
+
+  it("Should pass isPending as false to DeleteCheck when delete is not pending", () => {
+    vi.mocked(useDeleteEvent).mockReturnValue({
+      mutate: mockDeleteEvent,
+      isPending: false,
+      isError: false,
+    } as any);
+
+    render(
+      <DeleteEventCheck
+        event={mockEvent}
+        onSuccess={mockOnSuccess}
+        onCancel={mockOnCancel}
+      />,
+    );
+
+    const deleteBtn = screen.getByRole("button", { name: "Delete" });
+
+    expect(deleteBtn).not.toHaveAttribute("disabled");
   });
 });

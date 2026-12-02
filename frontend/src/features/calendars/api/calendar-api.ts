@@ -54,6 +54,17 @@ export const updateCalendar = async (
   return toCalendar(data);
 };
 
+export const deleteCalendar = async (id: number): Promise<boolean> => {
+  const response = await fetch(`${API_URL}/calendars/${id}`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    throw await toApiError(response, "Failed to delete calendar");
+  }
+  return true;
+};
+
 export const getAllCalendarColors = async (): Promise<string[]> => {
   const response = await fetch(`${API_URL}/calendars/colors`);
 

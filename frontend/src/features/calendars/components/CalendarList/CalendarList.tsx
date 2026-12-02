@@ -9,6 +9,7 @@ import Modal from "../../../../ui/components/Modal/Modal";
 import CreateCalendarForm from "../CreateCalendarForm/CreateCalendarForm";
 import type { Calendar } from "../../types";
 import UpdateCalendarForm from "../UpdateCalendarForm/UpdateCalendarForm";
+import DeleteCalendarCheck from "../DeleteCalendarCheck/DeleteCalendarCheck";
 
 export type ModalState =
   | null
@@ -24,6 +25,8 @@ export default function CalendarList() {
   const onCreate = () => setModal({ type: "create", calendar: null });
   const onUpdate = (calendar: Calendar) =>
     setModal({ type: "update", calendar: calendar });
+  const onDelete = (calendar: Calendar) =>
+    setModal({ type: "delete", calendar: calendar });
   const closeModal = () => setModal(null);
 
   if (isError) {
@@ -53,7 +56,13 @@ export default function CalendarList() {
       </div>
       {calendars.map((c) => {
         return (
-          <CalendarCard key={c.id} calendar={c} selected onUpdate={onUpdate} />
+          <CalendarCard
+            key={c.id}
+            calendar={c}
+            selected
+            onUpdate={onUpdate}
+            onDelete={onDelete}
+          />
         );
       })}
       <Modal
@@ -72,6 +81,19 @@ export default function CalendarList() {
       >
         {modal?.calendar && (
           <UpdateCalendarForm
+            onSuccess={closeModal}
+            onCancel={closeModal}
+            calendar={modal.calendar}
+          />
+        )}
+      </Modal>
+      <Modal
+        open={modal?.type === "delete"}
+        title="Delete Calendar"
+        onClose={closeModal}
+      >
+        {modal?.calendar && (
+          <DeleteCalendarCheck
             onSuccess={closeModal}
             onCancel={closeModal}
             calendar={modal.calendar}

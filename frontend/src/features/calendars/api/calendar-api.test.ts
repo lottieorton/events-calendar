@@ -5,6 +5,7 @@ import {
 } from "../../../lib/utils/test-utils";
 import {
   createCalendar,
+  deleteCalendar,
   getAllCalendarColors,
   getAllCalendars,
   updateCalendar,
@@ -166,6 +167,44 @@ describe("calendar-api", () => {
 
       await expect(updateCalendar(1, mockFormData)).rejects.toThrow(
         "Oops could not update calendar",
+      );
+    });
+  });
+
+  describe("deleteCalendar", () => {
+    it("Should return true on successful delete", async () => {
+      vi.spyOn(window, "fetch").mockResolvedValueOnce({
+        ok: true,
+        status: 204,
+      } as Response);
+
+      const result = await deleteCalendar(1);
+
+      expect(fetch).toHaveBeenCalledWith(`${API_URL}/calendars/1`, {
+        method: "DELETE",
+      });
+      expect(result).toBe(true);
+    });
+
+    it("Should throw an ApiError when !response.ok", async () => {
+      vi.spyOn(window, "fetch").mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        json: async () => mockErrorResponse,
+      } as Response);
+
+      await expect(deleteCalendar(1)).rejects.toThrow(
+        new ApiError("Something went wrong with the fetch", 404),
+      );
+    });
+
+    it("Should throw an error when fetch throws an error", async () => {
+      vi.spyOn(window, "fetch").mockRejectedValueOnce(
+        new Error("Oops could not delete calendar"),
+      );
+
+      await expect(deleteCalendar(1)).rejects.toThrow(
+        "Oops could not delete calendar",
       );
     });
   });
