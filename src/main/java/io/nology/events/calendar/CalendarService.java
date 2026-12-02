@@ -10,13 +10,17 @@ import io.nology.events.calendar.dtos.CreateCalendarRequest;
 import io.nology.events.calendar.dtos.UpdateCalendarRequest;
 import io.nology.events.calendar.entities.Calendar;
 import io.nology.events.calendar.entities.CalendarColor;
+import io.nology.events.common.exceptions.UnprocessableContentException;
+import io.nology.events.event.EventRepository;
 
 @Service 
 public class CalendarService {
     private CalendarRepository repo;
+    private EventRepository eventRepo;
 
-    public CalendarService(CalendarRepository repo) {
+    public CalendarService(CalendarRepository repo, EventRepository eventRepo) {
         this.repo = repo;
+        this.eventRepo = eventRepo;
     }
 
     public List<Calendar> findAll() {
@@ -56,12 +60,22 @@ public class CalendarService {
         return Optional.of(foundCalendar);
     }
 
+    public boolean deleteById(Long id) {
+        Optional<Calendar> result = this.findById(id);
+        if(result.isEmpty()) {
+            return false;
+        }
+        if(this.eventRepo.existsByCalendarId(id)) {
+            throw new UnprocessableContentException("Cannot delete this calendar as has associated events");
+        }
+        this.repo.delete(result.get());
+        return true;
+
+    }
+
     public List<CalendarColor> getAllCalendarColors() {
         List<CalendarColor> colors = Arrays.stream(CalendarColor.values()).toList();
         return colors;
     }
-
-
-
     
 }

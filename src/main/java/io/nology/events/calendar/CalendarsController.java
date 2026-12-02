@@ -16,6 +16,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -45,12 +46,20 @@ public class CalendarsController {
         return new ResponseEntity<CalendarResponse>(CalendarResponse.of(result), HttpStatus.CREATED);
     }
 
-    @PatchMapping ("/{id}")
+    @PatchMapping("/{id}")
     public ResponseEntity<CalendarResponse> updateCalendarById (@PathVariable Long id, @Valid @RequestBody UpdateCalendarRequest data) {
         Calendar result = this.calendarService.updateById(id, data).orElseThrow(() -> new NotFoundException("Could not find calendar with id " + id));
         return ResponseEntity.ok(CalendarResponse.of(result));
     }
-    
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteCalendarById (@PathVariable Long id) {
+        boolean isDeleted = this.calendarService.deleteById(id);
+        if(isDeleted) {
+            return ResponseEntity.noContent().build();
+        }
+        throw new NotFoundException("Could not find calendar with id " + id);
+    }
 
     @GetMapping("/colors")
     public ResponseEntity<List<CalendarColor>> getAllCalendarColors() {

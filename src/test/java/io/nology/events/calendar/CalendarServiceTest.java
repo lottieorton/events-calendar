@@ -1,7 +1,10 @@
 package io.nology.events.calendar;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -21,11 +24,16 @@ import io.nology.events.calendar.dtos.CreateCalendarRequest;
 import io.nology.events.calendar.dtos.UpdateCalendarRequest;
 import io.nology.events.calendar.entities.Calendar;
 import io.nology.events.calendar.entities.CalendarColor;
+import io.nology.events.common.exceptions.UnprocessableContentException;
+import io.nology.events.event.EventRepository;
 
 @ExtendWith(MockitoExtension.class)
 public class CalendarServiceTest {
     @Mock
     private CalendarRepository repo;
+
+    @Mock 
+    private EventRepository eventRepo;
 
     @InjectMocks
     private CalendarService calendarService;
@@ -127,6 +135,38 @@ public class CalendarServiceTest {
         this.calendarService.updateById(1L, data);
 
         verify(this.repo, never()).saveAndFlush(any(Calendar.class));
+    }
+
+    @Test 
+    public void deleteById_WhenCalendarExists_DeletesAndReturnsTrue() {
+        Calendar calendar = new Calendar();
+        when(this.repo.findById(1L)).thenReturn(Optional.of(calendar));
+
+        boolean result = this.calendarService.deleteById(1L);
+
+        assertTrue(result);
+        verify(this.repo).delete(calendar);
+    }
+
+    @Test
+    public void deleteById_WhenCalendarDoesNotExist_DoesNotDeleteAndReturnsFalse() {
+        when(this.repo.findById(1L)).thenReturn(Optional.empty());
+
+        boolean result = this.calendarService.deleteById(1L);
+
+        assertFalse(result);
+        verify(this.repo, never()).delete(any(Calendar.class));
+    }
+
+    @Test
+    public void deleteById_WhenCalendarHasAssociatedEvents_ThrowsException() {
+        Calendar calendar = new Calendar();
+        when(this.repo.findById(1L)).thenReturn(Optional.of(calendar));
+        when(this.eventRepo.existsByCalendarId(1L)).thenReturn(true);
+
+        assertThrows(UnprocessableContentException.class, () -> this.calendarService.deleteById(1L));
+
+        verify(this.repo, never()).delete(any(Calendar.class));
     }
 
     @Test

@@ -7,12 +7,14 @@ interface CalendarCardProps {
   calendar: Calendar;
   selected: boolean;
   onUpdate: (calendar: Calendar) => void;
+  onDelete: (calendar: Calendar) => void;
 }
 
 export default function CalendarCard({
   calendar,
   selected,
   onUpdate,
+  onDelete,
 }: CalendarCardProps) {
   return (
     <article
@@ -33,7 +35,11 @@ export default function CalendarCard({
             onUpdate(calendar);
           }}
         />
-        <DropdownItem label="Delete" variant="danger" onClick={() => {}} />
+        <DropdownItem
+          label="Delete"
+          variant="danger"
+          onClick={() => onDelete(calendar)}
+        />
       </Dropdown>
     </article>
   );

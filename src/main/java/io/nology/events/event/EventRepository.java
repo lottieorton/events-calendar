@@ -12,4 +12,6 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @EntityGraph(attributePaths = "calendar")
     List<Event> findAll();
 
+    boolean existsByCalendarId(Long calendarId);
+
 }

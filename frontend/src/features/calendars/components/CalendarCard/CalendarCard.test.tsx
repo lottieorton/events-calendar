@@ -27,6 +27,7 @@ vi.mock("../../../../ui/components/Dropdown/Dropdown", () => {
 describe("CalendarCard", () => {
   const mockCalendar = makeCalendar({ id: 1, name: "Holidays", color: "blue" });
   const mockOnUpdate = vi.fn();
+  const mockOnDelete = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -35,7 +36,12 @@ describe("CalendarCard", () => {
   it("Should call onUpdate when clicked from the edit DropdownItem", async () => {
     const user = userEvent.setup();
     render(
-      <CalendarCard calendar={mockCalendar} selected onUpdate={mockOnUpdate} />,
+      <CalendarCard
+        calendar={mockCalendar}
+        selected
+        onUpdate={mockOnUpdate}
+        onDelete={mockOnDelete}
+      />,
     );
 
     const editDropdown = screen.getByRole("menuitem", { name: "Edit" });
@@ -43,5 +49,23 @@ describe("CalendarCard", () => {
 
     expect(mockOnUpdate).toHaveBeenCalledOnce();
     expect(mockOnUpdate).toHaveBeenCalledWith(mockCalendar);
+  });
+
+  it("Should call onDelete when clicked from the delete DropdownItem", async () => {
+    const user = userEvent.setup();
+    render(
+      <CalendarCard
+        calendar={mockCalendar}
+        selected
+        onUpdate={mockOnUpdate}
+        onDelete={mockOnDelete}
+      />,
+    );
+
+    const deleteDropdown = screen.getByRole("menuitem", { name: "Delete" });
+    await user.click(deleteDropdown);
+
+    expect(mockOnDelete).toHaveBeenCalledOnce();
+    expect(mockOnDelete).toHaveBeenCalledWith(mockCalendar);
   });
 });
