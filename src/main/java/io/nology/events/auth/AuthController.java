@@ -1,6 +1,7 @@
 package io.nology.events.auth;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import io.nology.events.auth.AuthService.AuthResult;
 import io.nology.events.auth.dtos.LoginRequest;
+import io.nology.events.auth.dtos.RegisterRequest;
 import io.nology.events.user.dtos.UserResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -25,6 +27,16 @@ public class AuthController {
     public AuthController(AuthService authService, JwtService jwtService) {
         this.authService = authService;
         this.jwtService = jwtService;
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest data) {
+        AuthResult result = this.authService.register(data);
+        ResponseCookie cookie = this.jwtService.buildAuthCookie(result.token());
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .header(HttpHeaders.SET_COOKIE, cookie.toString())
+            .body(UserResponse.of(result.user()));
     }
 
     @PostMapping("/login")

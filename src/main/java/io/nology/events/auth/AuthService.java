@@ -6,6 +6,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import io.nology.events.auth.dtos.LoginRequest;
+import io.nology.events.auth.dtos.RegisterRequest;
+import io.nology.events.common.exceptions.ConflictException;
 import io.nology.events.common.exceptions.UnauthorizedException;
 import io.nology.events.user.UserRepository;
 import io.nology.events.user.entities.User;
@@ -31,6 +33,24 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.dummyPasswordHash = passwordEncoder.encode("dummy-password-for-timing-safety");
+    }
+
+    public AuthResult register(RegisterRequest data) {
+        String normalizedEmail = data.email().trim().toLowerCase();
+        if (this.userRepository.existsByEmail(normalizedEmail)) {
+            throw new ConflictException("An account with this email already exists");
+        }
+
+        User newUser = new User(
+            normalizedEmail,
+            data.firstName().trim(),
+            data.lastName().trim(),
+            this.passwordEncoder.encode(data.password())
+        );
+        User savedUser = this.userRepository.saveAndFlush(newUser);
+        String token = this.jwtService.generateToken(savedUser);
+
+        return new AuthResult(savedUser, token);
     }
 
     public AuthResult login(LoginRequest data) {
