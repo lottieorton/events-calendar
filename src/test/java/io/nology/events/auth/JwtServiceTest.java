@@ -104,4 +104,19 @@ public class JwtServiceTest {
         assertEquals("Lax", cookie.getSameSite());
         assertEquals(Duration.ofMillis(3600000L), cookie.getMaxAge());
     }
+
+    @Test
+    public void buildClearAuthCookie_SetsEmptyValueZeroMaxAgeAndMatchingAttributes() {
+        JwtService jwtService = createJwtService(3600000L);
+
+        ResponseCookie cookie = jwtService.buildClearAuthCookie();
+
+        assertEquals("access_token", cookie.getName());
+        assertEquals("", cookie.getValue());
+        assertTrue(cookie.isHttpOnly());
+        assertFalse(cookie.isSecure());
+        assertEquals("/", cookie.getPath());
+        assertEquals("Lax", cookie.getSameSite());
+        assertEquals(Duration.ZERO, cookie.getMaxAge());
+    }
 }
