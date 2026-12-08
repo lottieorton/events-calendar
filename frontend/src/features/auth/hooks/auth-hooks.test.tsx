@@ -1,0 +1,131 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router-dom";
+import { ApiError } from "../../../lib/utils/api-error";
+import { makeUser } from "../../../lib/utils/test-utils";
+import { getCurrentUser, login } from "../api/auth-api";
+import { CURRENT_USER_KEY, useCurrentUser, useLogin } from "./auth-hooks";
+
+const mockNavigate = vi.fn();
+
+vi.mock("react-router-dom", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react-router-dom")>();
+  return {
+    ...actual,
+    useNavigate: () => mockNavigate,
+  };
+});
+
+vi.mock("../api/auth-api", () => ({
+  getCurrentUser: vi.fn(),
+  login: vi.fn(),
+}));
+
+const createTestContext = () => {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: 2,
+      },
+    },
+  });
+
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>{children}</MemoryRouter>
+    </QueryClientProvider>
+  );
+
+  return { queryClient, wrapper };
+};
+
+describe("auth-hooks", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const mockUser = makeUser();
+
+  describe("useCurrentUser", () => {
+    it("Should return current user when authenticated", async () => {
+      vi.mocked(getCurrentUser).mockResolvedValueOnce(mockUser);
+      const { wrapper } = createTestContext();
+
+      const { result } = renderHook(() => useCurrentUser(), { wrapper });
+
+      expect(result.current.isLoading).toBe(true);
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+        expect(result.current.data).toEqual(mockUser);
+        expect(getCurrentUser).toHaveBeenCalledOnce();
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.isError).toBe(false);
+      });
+    });
+
+    it("Should fail fast without retrying on 401 Unauthorized", async () => {
+      vi.mocked(getCurrentUser).mockRejectedValueOnce(
+        new ApiError("Authentication required", 401),
+      );
+      const { wrapper } = createTestContext();
+
+      const { result } = renderHook(() => useCurrentUser(), { wrapper });
+
+      await waitFor(() => {
+        expect(result.current.isError).toBe(true);
+        expect(result.current.error?.status).toBe(401);
+        expect(result.current.error?.message).toBe("Authentication required");
+        expect(getCurrentUser).toHaveBeenCalledOnce();
+      });
+    });
+  });
+
+  describe("useLogin", () => {
+    const credentials = {
+      email: "alice@example.com",
+      password: "Password123!",
+    };
+
+    it("Should return user, populate currentUser cache and navigate to / on successful login", async () => {
+      vi.mocked(login).mockResolvedValueOnce(mockUser);
+      const { queryClient, wrapper } = createTestContext();
+
+      const { result } = renderHook(() => useLogin(), { wrapper });
+
+      act(() => {
+        result.current.mutate(credentials);
+      });
+
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+        expect(login).toHaveBeenCalledOnce();
+        expect(login).toHaveBeenCalledWith(credentials);
+        expect(result.current.data).toEqual(mockUser);
+        expect(queryClient.getQueryData([CURRENT_USER_KEY])).toEqual(mockUser);
+        expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true });
+      });
+    });
+
+    it("Should expose ApiError and not update cache or navigate on failed login", async () => {
+      vi.mocked(login).mockRejectedValueOnce(
+        new ApiError("Invalid email or password", 401),
+      );
+      const { queryClient, wrapper } = createTestContext();
+
+      const { result } = renderHook(() => useLogin(), { wrapper });
+
+      act(() => {
+        result.current.mutate(credentials);
+      });
+
+      await waitFor(() => {
+        expect(result.current.isError).toBe(true);
+        expect(result.current.error?.message).toBe("Invalid email or password");
+        expect(result.current.error?.status).toBe(401);
+        expect(queryClient.getQueryData([CURRENT_USER_KEY])).toBeUndefined();
+        expect(mockNavigate).not.toHaveBeenCalled();
+      });
+    });
+  });
+});

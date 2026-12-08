@@ -60,7 +60,7 @@ public class DataSeeder implements CommandLineRunner {
             "demo@example.com",
             "Demo",
             "User",
-            passwordEncoder.encode("password123")
+            passwordEncoder.encode("Password123!")
         );
         userRepo.saveAndFlush(demoUser);
     }
