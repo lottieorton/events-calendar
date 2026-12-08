@@ -8,6 +8,7 @@ import java.util.List;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import io.nology.events.calendar.CalendarRepository;
@@ -15,6 +16,8 @@ import io.nology.events.calendar.entities.Calendar;
 import io.nology.events.calendar.entities.CalendarColor;
 import io.nology.events.event.EventRepository;
 import io.nology.events.event.entities.Event;
+import io.nology.events.user.UserRepository;
+import io.nology.events.user.entities.User;
 
 @Component 
 @Profile({"dev"})
@@ -23,17 +26,43 @@ public class DataSeeder implements CommandLineRunner {
 
     private final EventRepository eventRepo;
 
+    private final UserRepository userRepo;
+
+    private final PasswordEncoder passwordEncoder;
+
     private record CalendarSeedData(String name, CalendarColor color) {}
 
-    public DataSeeder(CalendarRepository calendarRepo, EventRepository eventRepo) {
+    public DataSeeder(
+        CalendarRepository calendarRepo,
+        EventRepository eventRepo,
+        UserRepository userRepo,
+        PasswordEncoder passwordEncoder
+    ) {
         this.calendarRepo = calendarRepo;
         this.eventRepo = eventRepo;
+        this.userRepo = userRepo;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     public void run(String... args) throws Exception {
+        seedUsers();
         List<Calendar> calendars = seedCalendars();
         seedEvents(calendars);
+    }
+
+    private void seedUsers() {
+        if (userRepo.count() > 0) {
+            return;
+        }
+
+        User demoUser = new User(
+            "demo@example.com",
+            "Demo",
+            "User",
+            passwordEncoder.encode("Password123!")
+        );
+        userRepo.saveAndFlush(demoUser);
     }
 
     private List<Calendar> seedCalendars() {

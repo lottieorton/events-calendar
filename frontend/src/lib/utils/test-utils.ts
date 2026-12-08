@@ -1,3 +1,4 @@
+import type { User } from "../../features/auth/types";
 import type {
   Calendar,
   CalendarResponse,
@@ -84,6 +85,16 @@ export const makeEventResponse = (
     startAt: new Date(2026, 10, 13, 17, 0, 0).toISOString(),
     endAt: new Date(2026, 10, 13, 18, 0, 0).toISOString(),
     isAllDay: false,
+    ...overrides,
+  };
+};
+
+export const makeUser = (overrides: Partial<User> = {}): User => {
+  return {
+    id: 1,
+    email: "alice@example.com",
+    firstName: "Alice",
+    lastName: "Smith",
     ...overrides,
   };
 };

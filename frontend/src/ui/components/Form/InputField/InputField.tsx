@@ -31,6 +31,7 @@ export default function InputField({
   error,
   disabled,
   registration,
+  ...rest
 }: InputFieldProps) {
   return (
     <FieldWrapper
@@ -43,6 +44,7 @@ export default function InputField({
       <input
         id={id}
         type={type}
+        {...rest}
         {...registration}
         disabled={disabled}
         className="text-d-purple bg-white border border-border p-2 rounded-md text-sm 3xl:text-xl disabled:bg-stone-100"
