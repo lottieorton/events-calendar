@@ -44,3 +44,13 @@ export const register = async (payload: RegisterPayload): Promise<User> => {
 
   return response.json();
 };
+
+export const logout = async (): Promise<void> => {
+  const response = await apiFetch("/auth/logout", {
+    method: "POST",
+  });
+
+  if (!response.ok) {
+    throw await toApiError(response, "Failed to log out");
+  }
+};

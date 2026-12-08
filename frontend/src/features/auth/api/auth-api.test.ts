@@ -1,6 +1,6 @@
 import { ApiError } from "../../../lib/utils/api-error";
 import { makeUser } from "../../../lib/utils/test-utils";
-import { getCurrentUser, login, register } from "./auth-api";
+import { getCurrentUser, login, logout, register } from "./auth-api";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -159,6 +159,46 @@ describe("auth-api", () => {
       await expect(register(payload)).rejects.toThrow(
         "Network connection failed",
       );
+    });
+  });
+
+  describe("logout", () => {
+    it("Should resolve on 204 No Content POST /auth/logout with credentials included", async () => {
+      vi.spyOn(window, "fetch").mockResolvedValueOnce({
+        ok: true,
+        status: 204,
+      } as Response);
+
+      await expect(logout()).resolves.toBeUndefined();
+
+      expect(fetch).toHaveBeenCalledWith(`${API_URL}/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+    });
+
+    it("Should throw an ApiError when !response.ok", async () => {
+      vi.spyOn(window, "fetch").mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: async () => ({
+          status: 500,
+          error: "Internal Server Error",
+          message: "Logout failed on server",
+        }),
+      } as Response);
+
+      await expect(logout()).rejects.toThrow(
+        new ApiError("Logout failed on server", 500),
+      );
+    });
+
+    it("Should throw an error when fetch throws an error", async () => {
+      vi.spyOn(window, "fetch").mockRejectedValueOnce(
+        new Error("Network connection failed"),
+      );
+
+      await expect(logout()).rejects.toThrow("Network connection failed");
     });
   });
 });

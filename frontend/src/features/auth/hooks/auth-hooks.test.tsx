@@ -2,17 +2,25 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
+import { toast } from "react-toastify";
 import { ApiError } from "../../../lib/utils/api-error";
 import { makeUser } from "../../../lib/utils/test-utils";
-import { getCurrentUser, login, register } from "../api/auth-api";
+import { getCurrentUser, login, logout, register } from "../api/auth-api";
 import {
   CURRENT_USER_KEY,
   useCurrentUser,
   useLogin,
+  useLogout,
   useRegister,
 } from "./auth-hooks";
 
 const mockNavigate = vi.fn();
+
+vi.mock("react-toastify", () => ({
+  toast: {
+    error: vi.fn(),
+  },
+}));
 
 vi.mock("react-router-dom", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react-router-dom")>();
@@ -26,6 +34,7 @@ vi.mock("../api/auth-api", () => ({
   getCurrentUser: vi.fn(),
   login: vi.fn(),
   register: vi.fn(),
+  logout: vi.fn(),
 }));
 
 const createTestContext = () => {
@@ -183,6 +192,69 @@ describe("auth-hooks", () => {
         expect(result.current.error?.status).toBe(409);
         expect(queryClient.getQueryData([CURRENT_USER_KEY])).toBeUndefined();
         expect(mockNavigate).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe("useLogout", () => {
+    it("Should clear query cache and navigate to /login on successful logout", async () => {
+      vi.mocked(logout).mockResolvedValueOnce(undefined);
+      const { queryClient, wrapper } = createTestContext();
+      queryClient.setQueryData([CURRENT_USER_KEY], mockUser);
+      queryClient.setQueryData(["calendars"], [{ id: 1, name: "Personal" }]);
+
+      const { result } = renderHook(() => useLogout(), { wrapper });
+
+      act(() => {
+        result.current.mutate();
+      });
+
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+        expect(logout).toHaveBeenCalledOnce();
+        expect(queryClient.getQueryData([CURRENT_USER_KEY])).toBeUndefined();
+        expect(queryClient.getQueryData(["calendars"])).toBeUndefined();
+        expect(mockNavigate).toHaveBeenCalledWith("/login", { replace: true });
+        expect(toast.error).not.toHaveBeenCalled();
+      });
+    });
+
+    it("Should show toast error and preserve cache without navigating on failed logout", async () => {
+      vi.mocked(logout).mockRejectedValueOnce(
+        new ApiError("Failed to log out", 500),
+      );
+      const { queryClient, wrapper } = createTestContext();
+      queryClient.setQueryData([CURRENT_USER_KEY], mockUser);
+
+      const { result } = renderHook(() => useLogout(), { wrapper });
+
+      act(() => {
+        result.current.mutate();
+      });
+
+      await waitFor(() => {
+        expect(result.current.isError).toBe(true);
+        expect(toast.error).toHaveBeenCalledWith("Failed to log out");
+        expect(queryClient.getQueryData([CURRENT_USER_KEY])).toEqual(mockUser);
+        expect(mockNavigate).not.toHaveBeenCalled();
+      });
+    });
+
+    it("Should show fallback toast message when logout error has no message", async () => {
+      vi.mocked(logout).mockRejectedValueOnce(new ApiError("", 500));
+      const { wrapper } = createTestContext();
+
+      const { result } = renderHook(() => useLogout(), { wrapper });
+
+      act(() => {
+        result.current.mutate();
+      });
+
+      await waitFor(() => {
+        expect(result.current.isError).toBe(true);
+        expect(toast.error).toHaveBeenCalledWith(
+          "Failed to log out. Please try again.",
+        );
       });
     });
   });
