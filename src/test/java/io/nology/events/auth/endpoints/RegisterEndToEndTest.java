@@ -5,6 +5,7 @@ import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInC
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -84,6 +85,17 @@ public class RegisterEndToEndTest extends BaseEndToEndTest {
             .body("id", equalTo(savedUser.get().getId().intValue()))
             .body("email", equalTo("alice@example.com"))
             .body(matchesJsonSchemaInClasspath("schemas/user-schema.json"));
+
+        given()
+            .cookie("access_token", authCookie)
+            .when()
+            .get("/calendars")
+            .then()
+            .statusCode(HttpStatus.OK.value())
+            .body("$", hasSize(1))
+            .body("[0].name", equalTo("Personal"))
+            .body("[0].color", equalTo("PURPLE"))
+            .body(matchesJsonSchemaInClasspath("schemas/calendar-list-schema.json"));
     }
 
     @Test

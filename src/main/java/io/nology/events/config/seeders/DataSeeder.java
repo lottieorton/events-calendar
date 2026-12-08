@@ -5,6 +5,9 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
@@ -46,14 +49,14 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        seedUsers();
-        List<Calendar> calendars = seedCalendars();
+        User demoUser = seedUsers();
+        List<Calendar> calendars = seedCalendars(demoUser);
         seedEvents(calendars);
     }
 
-    private void seedUsers() {
+    private User seedUsers() {
         if (userRepo.count() > 0) {
-            return;
+            return userRepo.findAll().get(0);
         }
 
         User demoUser = new User(
@@ -62,31 +65,45 @@ public class DataSeeder implements CommandLineRunner {
             "User",
             passwordEncoder.encode("Password123!")
         );
-        userRepo.saveAndFlush(demoUser);
+        return userRepo.saveAndFlush(demoUser);
     }
 
-    private List<Calendar> seedCalendars() {
-        if(calendarRepo.count() > 0) {
-            return calendarRepo.findAll();
-        };
-        
+    private List<Calendar> seedCalendars(User owner) {
         List<CalendarSeedData> calendarData = List.of(
             new CalendarSeedData("Personal", CalendarColor.PURPLE),
             new CalendarSeedData("Family", CalendarColor.BLUE),
             new CalendarSeedData("Work", CalendarColor.GREEN)
         );
 
+        List<Calendar> existingCalendars = new ArrayList<>(calendarRepo.findAllByUserId(owner.getId()));
+        if (existingCalendars.size() >= calendarData.size()) {
+            return existingCalendars;
+        }
+
+        Set<String> existingNames = existingCalendars.stream()
+            .map(calendar -> calendar.getName().toLowerCase(Locale.ROOT))
+            .collect(Collectors.toSet());
+
+        int missingCount = calendarData.size() - existingCalendars.size();
         List<Calendar> calendarsToSave = new ArrayList<>();
 
-        for(CalendarSeedData calendar: calendarData) {
+        for (CalendarSeedData seed : calendarData) {
+            if (calendarsToSave.size() >= missingCount) {
+                break;
+            }
+            if (existingNames.contains(seed.name().toLowerCase(Locale.ROOT))) {
+                continue;
+            }
             Calendar newCalendar = new Calendar();
-            newCalendar.setName(calendar.name());
-            newCalendar.setColor(calendar.color());
+            newCalendar.setName(seed.name());
+            newCalendar.setColor(seed.color());
+            newCalendar.setUser(owner);
             calendarsToSave.add(newCalendar);
         }
-        calendarRepo.saveAllAndFlush(calendarsToSave);
-        return calendarsToSave;
 
+        List<Calendar> savedCalendars = calendarRepo.saveAllAndFlush(calendarsToSave);
+        existingCalendars.addAll(savedCalendars);
+        return existingCalendars;
     }
     
     private void seedEvents(List<Calendar> calendars) {

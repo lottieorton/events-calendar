@@ -1,12 +1,11 @@
 import { toApiError } from "../../../lib/utils/api-error";
+import { apiFetch } from "../../../lib/utils/api-fetch";
 import type { EventFormValues } from "../components/EventForm/schema";
 import type { Event, EventResponse } from "../types";
 import { toEvent } from "./event-mapper";
 
-const API_URL = import.meta.env.VITE_API_URL;
-
 export const getAllEvents = async (): Promise<Event[]> => {
-  const response = await fetch(`${API_URL}/events`);
+  const response = await apiFetch("/events");
 
   if (!response.ok) {
     throw await toApiError(response, "Failed to fetch events");
@@ -19,7 +18,7 @@ export const getAllEvents = async (): Promise<Event[]> => {
 export const createEvent = async (
   formData: EventFormValues,
 ): Promise<Event> => {
-  const response = await fetch(`${API_URL}/events`, {
+  const response = await apiFetch("/events", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -44,7 +43,7 @@ export const updateEvent = async (
   id: number,
   formData: EventFormValues,
 ): Promise<Event> => {
-  const response = await fetch(`${API_URL}/events/${id}`, {
+  const response = await apiFetch(`/events/${id}`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -66,7 +65,7 @@ export const updateEvent = async (
 };
 
 export const deleteEvent = async (id: number): Promise<boolean> => {
-  const response = await fetch(`${API_URL}/events/${id}`, {
+  const response = await apiFetch(`/events/${id}`, {
     method: "DELETE",
   });
 

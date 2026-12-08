@@ -1,8 +1,9 @@
 package io.nology.events.event.endpoints;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.*;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasSize;
 
 import java.util.List;
 
@@ -18,36 +19,81 @@ import io.nology.events.config.BaseEndToEndTest;
 import io.nology.events.event.entities.Event;
 import io.nology.events.event.factory.EventTestFactory;
 import io.nology.events.event.factory.EventTestFactoryOptions;
+import io.nology.events.user.entities.User;
+import io.nology.events.user.factory.UserTestFactory;
 
 @DisplayName("GET /events")
 public class GetEventsEndToEndTest extends BaseEndToEndTest {
     private final EventTestFactory factory;
     private final CalendarTestFactory calendarFactory;
+    private final UserTestFactory userFactory;
 
     @Autowired
-    public GetEventsEndToEndTest(EventTestFactory factory, CalendarTestFactory calendarFactory) {
+    public GetEventsEndToEndTest(
+        EventTestFactory factory,
+        CalendarTestFactory calendarFactory,
+        UserTestFactory userFactory
+    ) {
         this.factory = factory;
         this.calendarFactory = calendarFactory;
+        this.userFactory = userFactory;
     }
 
-    @Test 
-    public void getAllEvents_EventsInDB_ReturnsOKAndListOfEvents() {
-        Calendar testCalendar = calendarFactory.create(CalendarTestFactoryOptions.builder().name("Example").build());
-        var opts = EventTestFactoryOptions.builder().title("Test title").calendar(testCalendar).build();
-        List<Event> events = factory.create(opts, 5);
+    @Test
+    public void getAllEvents_EventsInDB_ReturnsOnlyAuthenticatedUsersEvents() {
+        User userA = this.userFactory.create();
+        User userB = this.userFactory.create();
 
-        given().get("/events")
-        .then().statusCode(HttpStatus.OK.value())
-        .body("$", hasSize(5))
-        .body("title[0]", equalTo(events.get(0).getTitle()))
-        .body("calendar.name[0]", equalTo(testCalendar.getName()))
-        .body(matchesJsonSchemaInClasspath("schemas/event-list-schema.json"));
+        Calendar userACalendar = this.calendarFactory.create(
+            CalendarTestFactoryOptions.builder().name("Example").user(userA).build()
+        );
+        Calendar userBCalendar = this.calendarFactory.create(
+            CalendarTestFactoryOptions.builder().name("Other User").user(userB).build()
+        );
+
+        List<Event> userAEvents = this.factory.create(
+            EventTestFactoryOptions.builder().title("Test title").calendar(userACalendar).build(),
+            3
+        );
+        this.factory.create(
+            EventTestFactoryOptions.builder().title("User B Event").calendar(userBCalendar).build(),
+            2
+        );
+
+        givenAuthenticated(userA)
+            .when()
+            .get("/events")
+            .then()
+            .statusCode(HttpStatus.OK.value())
+            .body("$", hasSize(3))
+            .body("title[0]", equalTo(userAEvents.get(0).getTitle()))
+            .body("calendar.name[0]", equalTo(userACalendar.getName()))
+            .body(matchesJsonSchemaInClasspath("schemas/event-list-schema.json"));
     }
 
-    @Test 
-    public void getAllEvents_NoEvents_ReturnsOKAndEmptyList() {
-        given().get("/events")
-        .then().statusCode(HttpStatus.OK.value())
-        .body("$", hasSize(0));
+    @Test
+    public void getAllEvents_NoEventsForUser_ReturnsOKAndEmptyList() {
+        User userA = this.userFactory.create();
+        User userB = this.userFactory.create();
+        Calendar userBCalendar = this.calendarFactory.create(userB);
+        this.factory.create(EventTestFactoryOptions.builder().calendar(userBCalendar).build());
+
+        givenAuthenticated(userA)
+            .when()
+            .get("/events")
+            .then()
+            .statusCode(HttpStatus.OK.value())
+            .body("$", hasSize(0));
+    }
+
+    @Test
+    public void getAllEvents_Unauthenticated_ReturnsUnauthorized() {
+        given()
+            .when()
+            .get("/events")
+            .then()
+            .statusCode(HttpStatus.UNAUTHORIZED.value())
+            .body("error", equalTo("Unauthorized"))
+            .body(matchesJsonSchemaInClasspath("schemas/api-error-schema.json"));
     }
 }

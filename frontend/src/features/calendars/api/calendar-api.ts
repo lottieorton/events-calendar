@@ -1,12 +1,11 @@
 import { toApiError } from "../../../lib/utils/api-error";
+import { apiFetch } from "../../../lib/utils/api-fetch";
 import type { CalendarFormValues } from "../components/CalendarForm/schema";
 import type { Calendar, CalendarResponse } from "../types";
 import { toCalendar } from "../utils/calendar-utils";
 
-const API_URL = import.meta.env.VITE_API_URL;
-
 export const getAllCalendars = async (): Promise<Calendar[]> => {
-  const response = await fetch(`${API_URL}/calendars`);
+  const response = await apiFetch("/calendars");
   if (!response.ok) {
     throw await toApiError(response, "Failed to fetch calendars");
   }
@@ -18,7 +17,7 @@ export const getAllCalendars = async (): Promise<Calendar[]> => {
 export const createCalendar = async (
   formData: CalendarFormValues,
 ): Promise<Calendar> => {
-  const response = await fetch(`${API_URL}/calendars`, {
+  const response = await apiFetch("/calendars", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -38,7 +37,7 @@ export const updateCalendar = async (
   id: number,
   formData: CalendarFormValues,
 ): Promise<Calendar> => {
-  const response = await fetch(`${API_URL}/calendars/${id}`, {
+  const response = await apiFetch(`/calendars/${id}`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -55,7 +54,7 @@ export const updateCalendar = async (
 };
 
 export const deleteCalendar = async (id: number): Promise<boolean> => {
-  const response = await fetch(`${API_URL}/calendars/${id}`, {
+  const response = await apiFetch(`/calendars/${id}`, {
     method: "DELETE",
   });
 
@@ -66,7 +65,7 @@ export const deleteCalendar = async (id: number): Promise<boolean> => {
 };
 
 export const getAllCalendarColors = async (): Promise<string[]> => {
-  const response = await fetch(`${API_URL}/calendars/colors`);
+  const response = await apiFetch("/calendars/colors");
 
   if (!response.ok) {
     throw await toApiError(response, "Failed to fetch calendar colors");

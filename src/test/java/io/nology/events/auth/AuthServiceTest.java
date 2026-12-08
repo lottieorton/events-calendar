@@ -23,6 +23,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import io.nology.events.auth.AuthService.AuthResult;
 import io.nology.events.auth.dtos.LoginRequest;
 import io.nology.events.auth.dtos.RegisterRequest;
+import io.nology.events.calendar.CalendarService;
+import io.nology.events.calendar.dtos.CreateCalendarRequest;
+import io.nology.events.calendar.entities.CalendarColor;
 import io.nology.events.common.exceptions.ConflictException;
 import io.nology.events.common.exceptions.UnauthorizedException;
 import io.nology.events.user.UserRepository;
@@ -35,6 +38,9 @@ public class AuthServiceTest {
     private UserRepository userRepository;
 
     @Mock
+    private CalendarService calendarService;
+
+    @Mock
     private PasswordEncoder passwordEncoder;
 
     @Mock
@@ -45,7 +51,12 @@ public class AuthServiceTest {
     @BeforeEach
     public void setUp() {
         when(this.passwordEncoder.encode("dummy-password-for-timing-safety")).thenReturn("dummy-hash");
-        this.authService = new AuthService(this.userRepository, this.passwordEncoder, this.jwtService);
+        this.authService = new AuthService(
+            this.userRepository,
+            this.calendarService,
+            this.passwordEncoder,
+            this.jwtService
+        );
     }
 
     @Test
@@ -112,7 +123,7 @@ public class AuthServiceTest {
     }
 
     @Test
-    public void register_ValidData_NormalizesFieldsHashesPasswordSavesUserAndReturnsToken() {
+    public void register_ValidData_NormalizesFieldsSavesUserCreatesDefaultPersonalCalendarAndReturnsToken() {
         RegisterRequest data = new RegisterRequest(
             "  ALICE@Example.com  ",
             "Password123!",
@@ -143,10 +154,15 @@ public class AuthServiceTest {
         assertEquals("Alice", capturedUser.getFirstName());
         assertEquals("Smith", capturedUser.getLastName());
         assertEquals("encoded-bcrypt-hash", capturedUser.getPasswordHash());
+
+        verify(this.calendarService).create(
+            new CreateCalendarRequest("Personal", CalendarColor.PURPLE),
+            capturedUser
+        );
     }
 
     @Test
-    public void register_DuplicateEmail_ThrowsConflictExceptionAndDoesNotSave() {
+    public void register_DuplicateEmail_ThrowsConflictExceptionAndDoesNotSaveOrCreateCalendar() {
         RegisterRequest data = new RegisterRequest(
             "  ALICE@Example.com  ",
             "Password123!",
@@ -162,6 +178,7 @@ public class AuthServiceTest {
         );
         assertEquals("An account with this email already exists", ex.getMessage());
         verify(this.userRepository, never()).saveAndFlush(any(User.class));
+        verify(this.calendarService, never()).create(any(CreateCalendarRequest.class), any(User.class));
         verify(this.jwtService, never()).generateToken(any(User.class));
     }
 }

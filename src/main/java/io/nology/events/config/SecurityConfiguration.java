@@ -76,14 +76,12 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(
                     "/auth/**",
-                    "/events/**",
-                    "/calendars/**",
                     "/swagger-ui/**",
                     "/swagger-ui.html",
                     "/v3/api-docs/**",
                     "/error"
                 ).permitAll()
-                .requestMatchers("/users/**").authenticated()
+                .requestMatchers("/users/**", "/calendars/**", "/events/**").authenticated()
                 .anyRequest().authenticated()
             )
             .addFilterBefore(this.jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
