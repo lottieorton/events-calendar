@@ -202,6 +202,7 @@ describe("auth-hooks", () => {
       const { queryClient, wrapper } = createTestContext();
       queryClient.setQueryData([CURRENT_USER_KEY], mockUser);
       queryClient.setQueryData(["calendars"], [{ id: 1, name: "Personal" }]);
+      queryClient.setQueryData(["events"], [{ id: 1, title: "Meeting" }]);
 
       const { result } = renderHook(() => useLogout(), { wrapper });
 
@@ -214,6 +215,7 @@ describe("auth-hooks", () => {
         expect(logout).toHaveBeenCalledOnce();
         expect(queryClient.getQueryData([CURRENT_USER_KEY])).toBeUndefined();
         expect(queryClient.getQueryData(["calendars"])).toBeUndefined();
+        expect(queryClient.getQueryData(["events"])).toBeUndefined();
         expect(mockNavigate).toHaveBeenCalledWith("/login", { replace: true });
         expect(toast.error).not.toHaveBeenCalled();
       });

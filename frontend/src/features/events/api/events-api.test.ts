@@ -90,7 +90,9 @@ describe("events-api", () => {
       const result = await getAllEvents();
 
       expect(result).toEqual(mockEvents);
-      expect(fetch).toHaveBeenCalledWith(`${API_URL}/events`);
+      expect(fetch).toHaveBeenCalledWith(`${API_URL}/events`, {
+        credentials: "include",
+      });
     });
 
     it("Should remove any null events", async () => {
@@ -152,6 +154,7 @@ describe("events-api", () => {
 
       expect(fetch).toHaveBeenCalledWith(`${API_URL}/events`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(mockFormData),
       });
@@ -209,6 +212,7 @@ describe("events-api", () => {
 
       expect(fetch).toHaveBeenCalledWith(`${API_URL}/events/1`, {
         method: "PATCH",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(mockFormData),
       });
@@ -265,6 +269,7 @@ describe("events-api", () => {
 
       expect(fetch).toHaveBeenCalledWith(`${API_URL}/events/1`, {
         method: "DELETE",
+        credentials: "include",
       });
       expect(result).toEqual(true);
     });

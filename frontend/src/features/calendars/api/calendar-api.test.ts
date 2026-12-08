@@ -53,7 +53,9 @@ describe("calendar-api", () => {
       const result = await getAllCalendars();
 
       expect(result).toEqual(mockCalendars);
-      expect(fetch).toHaveBeenCalledWith(`${API_URL}/calendars`);
+      expect(fetch).toHaveBeenCalledWith(`${API_URL}/calendars`, {
+        credentials: "include",
+      });
     });
 
     it("Should throw an ApiError for !response.ok", async () => {
@@ -96,6 +98,7 @@ describe("calendar-api", () => {
 
       expect(fetch).toHaveBeenCalledWith(`${API_URL}/calendars`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(mockFormData),
       });
@@ -142,6 +145,7 @@ describe("calendar-api", () => {
 
       expect(fetch).toHaveBeenCalledWith(`${API_URL}/calendars/1`, {
         method: "PATCH",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(mockFormData),
       });
@@ -182,6 +186,7 @@ describe("calendar-api", () => {
 
       expect(fetch).toHaveBeenCalledWith(`${API_URL}/calendars/1`, {
         method: "DELETE",
+        credentials: "include",
       });
       expect(result).toBe(true);
     });
@@ -222,7 +227,9 @@ describe("calendar-api", () => {
       const result = await getAllCalendarColors();
 
       expect(result).toEqual(mockCalendarColors);
-      expect(fetch).toHaveBeenCalledWith(`${API_URL}/calendars/colors`);
+      expect(fetch).toHaveBeenCalledWith(`${API_URL}/calendars/colors`, {
+        credentials: "include",
+      });
     });
 
     it("Should throw an ApiError for !response.ok", async () => {

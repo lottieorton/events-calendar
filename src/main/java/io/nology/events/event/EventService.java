@@ -15,50 +15,64 @@ import io.nology.events.common.utils.TextUtils;
 import io.nology.events.event.dtos.CreateEventRequest;
 import io.nology.events.event.dtos.UpdateEventRequest;
 import io.nology.events.event.entities.Event;
+import io.nology.events.user.entities.User;
 
-@Service 
+@Service
 public class EventService {
-    private EventRepository repo;
-    private CalendarService calendarService;
+    private final EventRepository repo;
+    private final CalendarService calendarService;
 
     public EventService(EventRepository repo, CalendarService calendarService) {
         this.repo = repo;
         this.calendarService = calendarService;
     }
 
-    public List<Event> findAll() {
-        return this.repo.findAll();
+    public List<Event> findAll(User user) {
+        return this.repo.findAllByCalendarUserId(user.getId());
     }
 
-    public Optional<Event> findById(Long id) {
-        return this.repo.findById(id);
+    public Optional<Event> findByIdAndUserId(Long id, Long userId) {
+        return this.repo.findByIdAndCalendarUserId(id, userId);
     }
 
-    public Event create(CreateEventRequest data) {
-        Calendar foundCalendar = resolveCalendar(data.calendarId());
+    public Event create(CreateEventRequest data, User user) {
+        Calendar foundCalendar = resolveCalendar(data.calendarId(), user);
         validateDates(data.startAt(), data.endAt());
 
-        Event createdEvent = new Event(data.title(), data.description(), foundCalendar, data.startAt(), data.endAt(), data.isAllDay());
+        Event createdEvent = new Event(
+            data.title(),
+            data.description(),
+            foundCalendar,
+            data.startAt(),
+            data.endAt(),
+            data.isAllDay()
+        );
 
         this.repo.saveAndFlush(createdEvent);
         return createdEvent;
     }
 
-    public Optional<Event> updateById(Long id, UpdateEventRequest data) {
-        Optional<Event> result = this.findById(id);
-        if(result.isEmpty()) {
+    public Optional<Event> updateById(Long id, UpdateEventRequest data, User user) {
+        Optional<Event> result = this.findByIdAndUserId(id, user.getId());
+        if (result.isEmpty()) {
             return result;
         }
         Event event = result.get();
 
-        Instant startAt = Optional.ofNullable(data.startAt()).filter(JsonNullable::isPresent).map(JsonNullable::get).orElse(event.getStartAt());
-        Instant endAt = Optional.ofNullable(data.endAt()).filter(JsonNullable::isPresent).map(JsonNullable::get).orElse(event.getEndAt());
+        Instant startAt = Optional.ofNullable(data.startAt())
+            .filter(JsonNullable::isPresent)
+            .map(JsonNullable::get)
+            .orElse(event.getStartAt());
+        Instant endAt = Optional.ofNullable(data.endAt())
+            .filter(JsonNullable::isPresent)
+            .map(JsonNullable::get)
+            .orElse(event.getEndAt());
         validateDates(startAt, endAt);
 
         JsonNullableUtils.updateNonNull(data.title(), event::setTitle);
         JsonNullableUtils.update(data.description(), TextUtils::blankToNull, event::setDescription);
         JsonNullableUtils.updateNonNull(data.calendarId(), calendarId -> {
-            Calendar calendar = resolveCalendar(calendarId);
+            Calendar calendar = resolveCalendar(calendarId, user);
             event.setCalendar(calendar);
         });
 
@@ -70,24 +84,24 @@ public class EventService {
 
         return Optional.of(event);
     }
-    
-    public boolean deleteById(Long id) {
-        Optional<Event> result = this.findById(id);
-        if(result.isEmpty()) { 
+
+    public boolean deleteById(Long id, User user) {
+        Optional<Event> result = this.findByIdAndUserId(id, user.getId());
+        if (result.isEmpty()) {
             return false;
         }
         this.repo.delete(result.get());
         return true;
     }
 
-    private Calendar resolveCalendar(Long id) {
-        Optional<Calendar> returnedCalendar = this.calendarService.findById(id);
-        if(returnedCalendar.isEmpty()) {
+    private Calendar resolveCalendar(Long id, User user) {
+        Optional<Calendar> returnedCalendar = this.calendarService.findByIdAndUserId(id, user.getId());
+        if (returnedCalendar.isEmpty()) {
             throw new UnprocessableContentException("No calendar with id " + id);
         }
         return returnedCalendar.get();
     }
-    
+
     private void validateDates(Instant startAt, Instant endAt) {
         if (startAt.isAfter(endAt) || startAt.equals(endAt)) {
             throw new UnprocessableContentException("End At date and time must be after Start At date and time");
