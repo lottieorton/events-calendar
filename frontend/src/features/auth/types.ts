@@ -4,3 +4,10 @@ export interface User {
   firstName: string;
   lastName: string;
 }
+
+export interface RegisterPayload {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+}

@@ -6,6 +6,7 @@ import ProtectedRoute from "./features/auth/components/ProtectedRoute/ProtectedR
 import MainLayout from "./layouts/MainLayout";
 import CalendarDashboard from "./pages/CalendarDashboard/CalendarDashboard";
 import Login from "./pages/Login/Login";
+import Register from "./pages/Register/Register";
 
 const queryClient = new QueryClient();
 
@@ -16,6 +17,7 @@ function App() {
         <ToastContainer />
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
           <Route element={<ProtectedRoute />}>
             <Route element={<MainLayout />}>
               <Route path="/" element={<CalendarDashboard />} />

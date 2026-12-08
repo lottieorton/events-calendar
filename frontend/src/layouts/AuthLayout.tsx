@@ -1,0 +1,63 @@
+import type { ReactNode } from "react";
+import { Navigate } from "react-router-dom";
+import AuthTabs from "../features/auth/components/AuthTabs/AuthTabs";
+import { useCurrentUser } from "../features/auth/hooks/auth-hooks";
+import Logo from "../ui/components/Logo/Logo";
+import Spinner from "../ui/components/Spinner/Spinner";
+
+interface AuthLayoutProps {
+  activeTab: "login" | "register";
+  title: string;
+  subtitle: string;
+  footer: ReactNode;
+  children: ReactNode;
+}
+
+export default function AuthLayout({
+  activeTab,
+  title,
+  subtitle,
+  footer,
+  children,
+}: AuthLayoutProps) {
+  const { data: user, isLoading } = useCurrentUser();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-linear-to-r from-bright-pink/60 to-[#fcf1dc]">
+        <Spinner />
+      </div>
+    );
+  }
+
+  if (user) {
+    return <Navigate to="/" replace />;
+  }
+
+  return (
+    <main className="flex flex-col items-center justify-center min-h-screen px-4 py-10 bg-linear-to-r from-bright-pink/60 to-[#fcf1dc]">
+      <div className="mb-6">
+        <Logo />
+      </div>
+
+      <section className="w-full max-w-md rounded-2xl border border-border bg-white p-6 sm:p-8 shadow-sm flex flex-col gap-6">
+        <AuthTabs activeTab={activeTab} />
+
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-extrabold text-d-purple 3xl:text-3xl">
+            {title}
+          </h1>
+          <p className="font-main text-sm text-pale-purple 3xl:text-lg">
+            {subtitle}
+          </p>
+        </div>
+
+        {children}
+
+        <p className="font-main text-sm text-center text-pale-purple 3xl:text-lg">
+          {footer}
+        </p>
+      </section>
+    </main>
+  );
+}

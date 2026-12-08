@@ -4,8 +4,13 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { ApiError } from "../../../lib/utils/api-error";
 import { makeUser } from "../../../lib/utils/test-utils";
-import { getCurrentUser, login } from "../api/auth-api";
-import { CURRENT_USER_KEY, useCurrentUser, useLogin } from "./auth-hooks";
+import { getCurrentUser, login, register } from "../api/auth-api";
+import {
+  CURRENT_USER_KEY,
+  useCurrentUser,
+  useLogin,
+  useRegister,
+} from "./auth-hooks";
 
 const mockNavigate = vi.fn();
 
@@ -20,6 +25,7 @@ vi.mock("react-router-dom", async (importOriginal) => {
 vi.mock("../api/auth-api", () => ({
   getCurrentUser: vi.fn(),
   login: vi.fn(),
+  register: vi.fn(),
 }));
 
 const createTestContext = () => {
@@ -123,6 +129,58 @@ describe("auth-hooks", () => {
         expect(result.current.isError).toBe(true);
         expect(result.current.error?.message).toBe("Invalid email or password");
         expect(result.current.error?.status).toBe(401);
+        expect(queryClient.getQueryData([CURRENT_USER_KEY])).toBeUndefined();
+        expect(mockNavigate).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe("useRegister", () => {
+    const payload = {
+      firstName: "Alice",
+      lastName: "Smith",
+      email: "alice@example.com",
+      password: "Password123!",
+    };
+
+    it("Should return user, populate currentUser cache and navigate to / on successful registration", async () => {
+      vi.mocked(register).mockResolvedValueOnce(mockUser);
+      const { queryClient, wrapper } = createTestContext();
+
+      const { result } = renderHook(() => useRegister(), { wrapper });
+
+      act(() => {
+        result.current.mutate(payload);
+      });
+
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+        expect(register).toHaveBeenCalledOnce();
+        expect(register).toHaveBeenCalledWith(payload);
+        expect(result.current.data).toEqual(mockUser);
+        expect(queryClient.getQueryData([CURRENT_USER_KEY])).toEqual(mockUser);
+        expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true });
+      });
+    });
+
+    it("Should expose ApiError and not update cache or navigate on failed registration", async () => {
+      vi.mocked(register).mockRejectedValueOnce(
+        new ApiError("An account with this email already exists", 409),
+      );
+      const { queryClient, wrapper } = createTestContext();
+
+      const { result } = renderHook(() => useRegister(), { wrapper });
+
+      act(() => {
+        result.current.mutate(payload);
+      });
+
+      await waitFor(() => {
+        expect(result.current.isError).toBe(true);
+        expect(result.current.error?.message).toBe(
+          "An account with this email already exists",
+        );
+        expect(result.current.error?.status).toBe(409);
         expect(queryClient.getQueryData([CURRENT_USER_KEY])).toBeUndefined();
         expect(mockNavigate).not.toHaveBeenCalled();
       });

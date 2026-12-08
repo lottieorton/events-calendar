@@ -1,6 +1,6 @@
 import { ApiError } from "../../../lib/utils/api-error";
 import { makeUser } from "../../../lib/utils/test-utils";
-import { getCurrentUser, login } from "./auth-api";
+import { getCurrentUser, login, register } from "./auth-api";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -104,6 +104,59 @@ describe("auth-api", () => {
       );
 
       await expect(login(credentials)).rejects.toThrow(
+        "Network connection failed",
+      );
+    });
+  });
+
+  describe("register", () => {
+    const payload = {
+      firstName: "Alice",
+      lastName: "Smith",
+      email: "alice@example.com",
+      password: "Password123!",
+    };
+
+    it("Should return user on 201 Created POST /auth/register with credentials included", async () => {
+      vi.spyOn(window, "fetch").mockResolvedValueOnce({
+        ok: true,
+        status: 201,
+        json: async () => mockUser,
+      } as Response);
+
+      const result = await register(payload);
+
+      expect(fetch).toHaveBeenCalledWith(`${API_URL}/auth/register`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      expect(result).toEqual(mockUser);
+    });
+
+    it("Should throw an ApiError when response.status !== 201", async () => {
+      vi.spyOn(window, "fetch").mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: async () => ({
+          status: 400,
+          error: "Bad Request",
+          message: "Validation failed",
+        }),
+      } as Response);
+
+      await expect(register(payload)).rejects.toThrow(
+        new ApiError("Validation failed", 400),
+      );
+    });
+
+    it("Should throw an error when fetch throws an error", async () => {
+      vi.spyOn(window, "fetch").mockRejectedValueOnce(
+        new Error("Network connection failed"),
+      );
+
+      await expect(register(payload)).rejects.toThrow(
         "Network connection failed",
       );
     });
